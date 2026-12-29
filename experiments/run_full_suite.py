@@ -1,4 +1,4 @@
-"""CLI entrypoint to run the complete dual-GPU Epistemic Curiosity Lab experimental campaign."""
+"""CLI entrypoint for the clean, single-device, single-commit v2 experimental campaign."""
 
 from __future__ import annotations
 
@@ -6,29 +6,30 @@ import argparse
 import pathlib
 import time
 
-from epistemic_curiosity.runner import run_full_experimental_campaign
+from epistemic_curiosity.runner import run_v2_campaign
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run Epistemic Curiosity Lab dual-GPU suite.")
-    parser.add_argument(
-        "--results-dir",
-        type=pathlib.Path,
-        default=pathlib.Path("results"),
-        help="Directory to write structured JSON results.",
-    )
-    parser.add_argument(
-        "--seeds",
-        type=int,
-        default=5,
-        help="Number of random seeds per (method, regime) cell.",
-    )
+    parser = argparse.ArgumentParser(description="Run Epistemic Curiosity Lab v2 single-GPU suite.")
+    parser.add_argument("--results-dir", type=pathlib.Path, default=pathlib.Path("results"))
+    parser.add_argument("--device", type=str, default="cuda:0")
+    parser.add_argument("--workers", type=int, default=3)
+    parser.add_argument("--seeds", type=int, default=10)
+    parser.add_argument("--num-updates", type=int, default=55)
+    parser.add_argument("--allow-dirty", action="store_true")
     args = parser.parse_args()
 
     t0 = time.perf_counter()
-    summary = run_full_experimental_campaign(args.results_dir, seeds=args.seeds)
+    summary = run_v2_campaign(
+        args.results_dir,
+        device=args.device,
+        workers=args.workers,
+        seeds=args.seeds,
+        num_updates=args.num_updates,
+        allow_dirty=args.allow_dirty,
+    )
     elapsed = time.perf_counter() - t0
-    print(f"\n=== FULL CAMPAIGN COMPLETE in {elapsed:.1f}s ===", flush=True)
+    print(f"\n=== V2 SINGLE-GPU CAMPAIGN COMPLETE in {elapsed:.1f}s ===", flush=True)
     for k, v in summary.items():
         print(f"  {k}: {v}", flush=True)
 

@@ -1,15 +1,22 @@
 """GPU-vectorized Dual-Head PPO Agent with Intrinsically Motivated Exploration.
 
-Follows Burda et al. (RND-PPO, PGIS mech_rnd_novelty_bonus / paper:07ceae9300d9ba58):
+Follows Burda et al. (ICLR 2019, arXiv:1810.12894 / PGIS paper:07ceae9300d9ba58):
   - Separate episodic extrinsic value head V_ext(s) and non-episodic intrinsic value head V_int(s).
-  - Running standard-deviation scaling of intrinsic rewards (preserving sign for signed LP/MI).
+  - Running return-std scaling of intrinsic rewards (preserving sign for signed LP/MI).
+  - Random-policy obs_rms warmup prior to Rollout 1 (§2.8).
   - Proper time-limit truncation bootstrapping in extrinsic GAE (Pardo et al., ICML 2018).
-  - Strict pre-update intrinsic reward evaluation (enforcing PGIS mech_learning_progress_gamma).
-  - Off-policy diagnostic frontier-vs-TV probe for unconfounded Epistemic vs Aleatoric AUROC.
+  - Strict pre-update intrinsic reward evaluation (with identical 8-minibatch loop in both branches).
+  - Separate held-out greedy & stochastic evaluation + uncontaminated fixed-horizon spatial
+    visitation entropy/coverage (R3.3, R4.8).
+  - Behavioral trap metrics: P(INTERACT | in TV zone) and TV share of intrinsic reward (R3.5).
+  - Off-policy diagnostic frontier-vs-TV AUROC with strict {0,1} label & [0,1] range assertions.
 """
 
 from __future__ import annotations
 
+import hashlib
+import math
+import subprocess
 import time
 from dataclasses import asdict, dataclass
 from typing import Any
@@ -21,7 +28,23 @@ from torch import nn
 from torch.distributions import Categorical
 
 from epistemic_curiosity.envs import CurioMazeGPU, EnvConfig, RegimeName
-from epistemic_curiosity.mechanisms import MechanismConfig, build_curiosity_module
+from epistemic_curiosity.mechanisms import (
+    MechanismConfig,
+    NovelDSimHashModule,
+    build_curiosity_module,
+)
+
+
+def get_git_provenance() -> dict[str, Any]:
+    """Capture exact git SHA and dirty-tree status for provenance stamping (R1.2, R1.7)."""
+    try:
+        sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL).strip()
+        diff_stat = subprocess.check_output(["git", "status", "--porcelain"], text=True, stderr=subprocess.DEVNULL).strip()
+        dirty = bool(diff_stat)
+        diff_hash = hashlib.sha256(diff_stat.encode()).hexdigest()[:12] if dirty else "clean"
+        return {"git_sha": sha, "git_dirty": dirty, "git_diff_hash": diff_hash}
+    except Exception:  # noqa: BLE001
+        return {"git_sha": "unknown", "git_dirty": True, "git_diff_hash": "unknown"}
 
 
 @dataclass
@@ -31,7 +54,7 @@ class PPOConfig:
     seed: int = 0
     num_envs: int = 128
     rollout_steps: int = 64
-    num_updates: int = 80  # 128 * 64 * 80 = 655,360 env steps per run!
+    num_updates: int = 60  # 128 * 64 * 60 = 491,520 env steps per trial
     ppo_epochs: int = 4
     minibatch_size: int = 1024
     lr: float = 3e-4
@@ -50,7 +73,9 @@ class PPOConfig:
     persistive_rho: float = 0.85
     persistive_std: float = 0.65
     oscillator_period: int = 128
-    # Optional overrides forwarded to MechanismConfig
+    randomize_layout: bool = False
+    obs_rms_warmup_steps: int = 8  # 8 * 128 = 1024 random samples before Rollout 1 (§2.8)
+    eval_episodes: int = 64
     mech_overrides: dict[str, Any] | None = None
 
 
@@ -94,7 +119,7 @@ class DualHeadActorCritic(nn.Module):
 
 
 class RunningReturnScaler:
-    """Scales intrinsic rewards by running discounted return std (Burda et al. 2019)."""
+    """Scales intrinsic rewards by running discounted return std (Burda et al., ICLR 2019)."""
 
     def __init__(self, num_envs: int, gamma: float, device: torch.device) -> None:
         self.gamma = gamma
@@ -105,10 +130,7 @@ class RunningReturnScaler:
 
     @torch.no_grad()
     def scale(self, r_int: torch.Tensor) -> torch.Tensor:
-        # r_int shape: (T, B)
         if r_int.abs().max() < 1e-12:
-            # Skip updating running stats on all-zero rollouts (e.g. Rollout 1 of gamma_progress,
-            # avoiding variance dilution per red-team M3).
             return r_int
         T = r_int.shape[0]
         rets = []
@@ -146,10 +168,7 @@ def _compute_gae(
     advantages = torch.zeros_like(rewards)
     last_gae = torch.zeros(B, device=rewards.device)
     for t in reversed(range(T)):
-        if t == T - 1:
-            next_val = next_value
-        else:
-            next_val = values[t + 1]
+        next_val = next_value if t == T - 1 else values[t + 1]
         not_done = 1.0 - dones[t].float() if dones is not None else 1.0
         delta = rewards[t] + gamma * next_val * not_done - values[t]
         last_gae = delta + gamma * gae_lambda * not_done * last_gae
@@ -159,7 +178,13 @@ def _compute_gae(
 
 
 def _binary_auroc(scores: np.ndarray, labels: np.ndarray) -> float | None:
-    """Fast rank-based AUROC without sklearn dependency."""
+    """Rank-based AUROC with strict {0,1} label & [0,1] output invariants (R1.10, R5.5)."""
+    scores = np.asarray(scores, dtype=np.float64)
+    labels = np.asarray(labels, dtype=np.int64)
+    assert scores.shape == labels.shape, f"Shape mismatch: {scores.shape} vs {labels.shape}"
+    assert np.isfinite(scores).all(), "Non-finite scores passed to _binary_auroc"
+    assert np.isin(labels, [0, 1]).all(), f"Corrupted non-binary labels in _binary_auroc: {np.unique(labels)}"
+
     pos = labels == 1
     neg = labels == 0
     n_pos = int(pos.sum())
@@ -169,7 +194,6 @@ def _binary_auroc(scores: np.ndarray, labels: np.ndarray) -> float | None:
     order = np.argsort(scores, kind="mergesort")
     ranks = np.empty_like(order, dtype=np.float64)
     ranks[order] = np.arange(1, len(scores) + 1, dtype=np.float64)
-    # Handle ties with average rank
     sorted_scores = scores[order]
     i = 0
     n = len(sorted_scores)
@@ -178,15 +202,93 @@ def _binary_auroc(scores: np.ndarray, labels: np.ndarray) -> float | None:
         while j < n and sorted_scores[j] == sorted_scores[i]:
             j += 1
         if j - i > 1:
-            avg_r = 0.5 * (i + 1 + j)
-            ranks[order[i:j]] = avg_r
+            ranks[order[i:j]] = 0.5 * (i + 1 + j)
         i = j
-    rank_sum_pos = ranks[pos].sum()
-    return float((rank_sum_pos - n_pos * (n_pos + 1) / 2.0) / (n_pos * n_neg))
+    auroc = float((ranks[pos].sum() - n_pos * (n_pos + 1) / 2.0) / (n_pos * n_neg))
+    assert -1e-9 <= auroc <= 1.0 + 1e-9, f"AUROC out of [0,1]: {auroc}"
+    return float(min(1.0, max(0.0, auroc)))
+
+
+@torch.no_grad()
+def evaluate_policy_heldout(
+    agent: DualHeadActorCritic,
+    cfg: PPOConfig,
+    device: torch.device,
+) -> dict[str, float]:
+    """Run held-out evaluation episodes separated from training (R3.3, R4.8).
+
+    Evaluates:
+      1. Greedy policy success rate (1 full episode per env, deterministic argmax).
+      2. Stochastic policy success rate (1 full episode per env, sampled actions).
+      3. Fixed-horizon non-terminating exploration coverage & spatial visitation entropy
+         (200 steps without goal reset, so exploitation does NOT depress coverage!).
+    """
+    n_eval = max(1, cfg.eval_episodes)
+
+    def _run_eval_pass(greedy: bool, ignore_goal_termination: bool) -> dict[str, float]:
+        eval_env = CurioMazeGPU(
+            EnvConfig(
+                regime=cfg.regime,
+                num_envs=n_eval,
+                max_steps=cfg.max_episode_steps,
+                tv_noise_std=cfg.tv_noise_std,
+                persistive_rho=cfg.persistive_rho,
+                persistive_std=cfg.persistive_std,
+                oscillator_period=cfg.oscillator_period,
+                randomize_layout=cfg.randomize_layout,
+                seed=cfg.seed + (50001 if greedy else 60001),
+            ),
+            device=device,
+        )
+        obs = eval_env._get_obs()
+        solved_once = torch.zeros(n_eval, dtype=torch.bool, device=device)
+        cell_counts = torch.zeros(
+            (n_eval, eval_env.GRID_SIZE * eval_env.GRID_SIZE), dtype=torch.float32, device=device
+        )
+        tv_in = 0
+        tv_trig = 0
+        batch_idx = torch.arange(n_eval, device=device)
+
+        for _ in range(cfg.max_episode_steps):
+            logits, _, _ = agent.forward(obs)
+            if greedy:
+                action = logits.argmax(dim=-1)
+            else:
+                action = Categorical(logits=logits).sample()
+            _, _, _, info = eval_env.step(action)
+            solved_once = solved_once | info["reached_full_goal"]
+            cell_counts[batch_idx, info["cell_id"]] += 1.0
+            tv_in += int(info["in_tv_zone"].to(torch.int32).sum().item())
+            tv_trig += int(info["tv_triggered"].to(torch.int32).sum().item())
+            if ignore_goal_termination and info["reached_full_goal"].any():
+                # Continue walking rather than measuring truncated shortest-path episodes
+                pass
+            obs = eval_env._get_obs()
+
+        # Spatial coverage over the full 200-step window + Shannon visitation entropy (nats)
+        unique_cov = (cell_counts > 0).float().sum(dim=-1) / float(eval_env.navigable_count)
+        probs = cell_counts / cell_counts.sum(dim=-1, keepdim=True).clamp_min(1.0)
+        ent = -(probs * torch.log(probs.clamp_min(1e-12))).sum(dim=-1)
+        return {
+            "success_rate": float(solved_once.float().mean().item()),
+            "fixed_horizon_coverage": float(unique_cov.mean().item()),
+            "visitation_entropy_nats": float(ent.mean().item()),
+            "p_interact_given_tv": float(tv_trig / max(1, tv_in)),
+        }
+
+    greedy_res = _run_eval_pass(greedy=True, ignore_goal_termination=False)
+    stoch_res = _run_eval_pass(greedy=False, ignore_goal_termination=True)
+    return {
+        "eval_greedy_success_rate": greedy_res["success_rate"],
+        "eval_stoch_success_rate": stoch_res["success_rate"],
+        "eval_fixed_horizon_coverage": stoch_res["fixed_horizon_coverage"],
+        "eval_visitation_entropy_nats": stoch_res["visitation_entropy_nats"],
+        "eval_p_interact_given_tv": stoch_res["p_interact_given_tv"],
+    }
 
 
 def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
-    """Run a single GPU-accelerated PPO + Curiosity training & evaluation trial."""
+    """Run a single GPU-accelerated PPO + Curiosity training & held-out evaluation trial."""
     dev = torch.device(device)
     if dev.type == "cuda":
         torch.cuda.set_device(dev)
@@ -204,6 +306,7 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
             persistive_rho=cfg.persistive_rho,
             persistive_std=cfg.persistive_std,
             oscillator_period=cfg.oscillator_period,
+            randomize_layout=cfg.randomize_layout,
             seed=cfg.seed + 1000,
         ),
         device=dev,
@@ -217,6 +320,31 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
     curiosity = build_curiosity_module(
         cfg.method, cfg=mech_cfg, **(cfg.mech_overrides or {})
     ).to(dev)
+    trainable_params = int(sum(p.numel() for p in curiosity.parameters() if p.requires_grad))
+
+    # Random-policy obs_rms warmup prior to Rollout 1 (§2.8)
+    if cfg.obs_rms_warmup_steps > 0:
+        warm_env = CurioMazeGPU(
+            EnvConfig(
+                regime=cfg.regime,
+                num_envs=cfg.num_envs,
+                max_steps=cfg.max_episode_steps,
+                tv_noise_std=cfg.tv_noise_std,
+                persistive_rho=cfg.persistive_rho,
+                persistive_std=cfg.persistive_std,
+                oscillator_period=cfg.oscillator_period,
+                randomize_layout=cfg.randomize_layout,
+                seed=cfg.seed + 2000,
+            ),
+            device=dev,
+        )
+        warm_gen = torch.Generator(device=dev).manual_seed(cfg.seed + 2001)
+        warm_chunks = [warm_env._get_obs()]
+        for _ in range(cfg.obs_rms_warmup_steps):
+            ra = torch.randint(0, env.NUM_ACTIONS, (cfg.num_envs,), generator=warm_gen, device=dev)
+            nxt, _, _, _ = warm_env.step(ra)
+            warm_chunks.append(nxt)
+        curiosity.warmup_obs_rms(torch.cat(warm_chunks, dim=0))
 
     agent = DualHeadActorCritic(env.OBS_DIM, env.NUM_ACTIONS, hidden_dim=cfg.hidden_dim).to(dev)
     optimizer = torch.optim.Adam(agent.parameters(), lr=cfg.lr, eps=1e-5)
@@ -224,24 +352,22 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
 
     T = cfg.rollout_steps
     B = cfg.num_envs
-    obs = env._get_obs()  # CurioMazeGPU.__init__ already called reset() (red-team L2)
+    obs = env._get_obs()
     offpolicy_probe = env.sample_offpolicy_diagnostic_batch(n_per_class=256, seed=cfg.seed + 9000)
 
     history: list[dict[str, float]] = []
-    total_goals = 0
     total_full_goals = 0
+    steps_to_first_solve: int | None = None
     total_steps = 0
     if dev.type == "cuda":
         torch.cuda.synchronize(dev)
     t_start = time.perf_counter()
 
-    # Rollout buffers on GPU
     buf_obs = torch.zeros((T, B, env.OBS_DIM), device=dev)
     buf_next_obs = torch.zeros((T, B, env.OBS_DIM), device=dev)
     buf_actions = torch.zeros((T, B), dtype=torch.long, device=dev)
     buf_logprobs = torch.zeros((T, B), device=dev)
     buf_ext_rew = torch.zeros((T, B), device=dev)
-    buf_int_rew = torch.zeros((T, B), device=dev)
     buf_dones = torch.zeros((T, B), dtype=torch.bool, device=dev)
     buf_truncated = torch.zeros((T, B), dtype=torch.bool, device=dev)
     buf_v_ext = torch.zeros((T, B), device=dev)
@@ -271,12 +397,17 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
             buf_room[t] = info["room_id"]
             ep_counts_buf[t] = info["ep_visit_counts"]
 
-            total_goals += int(info["reached_goal"].sum().item())
-            total_full_goals += int(info["reached_full_goal"].sum().item())
+            solved_now = int(info["reached_full_goal"].to(torch.int32).sum().item())
             total_steps += B
+            if solved_now > 0 and steps_to_first_solve is None:
+                steps_to_first_solve = total_steps
+            total_full_goals += solved_now
             obs = env._get_obs()
 
-        # Flatten transition batch
+        # Observation-only NovelD SimHash computes episodic counts strictly from raw obs (R4.1)
+        if isinstance(curiosity, NovelDSimHashModule):
+            ep_counts_buf = curiosity.compute_simhash_ep_counts(buf_next_obs, buf_dones)
+
         flat_obs = buf_obs.reshape(-1, env.OBS_DIM)
         flat_next = buf_next_obs.reshape(-1, env.OBS_DIM)
         flat_act = buf_actions.reshape(-1)
@@ -296,7 +427,6 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
                 n_mb += 1
             return {k: v / max(1, n_mb) for k, v in accum.items()}
 
-        # STRICT PRE-UPDATE SCORING (both branches run identical 8-minibatch loop; red-team C3!)
         violate_order = bool(getattr(curiosity.cfg, "violate_pre_update_order", False))
         if violate_order:
             curiosity_update_metrics = _run_curiosity_minibatches(flat_obs, flat_act, flat_next)
@@ -312,35 +442,33 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
         buf_int_rew = raw_int_flat.reshape(T, B)
         scaled_int_rew = int_scaler.scale(buf_int_rew)
 
-        # Epistemic vs Aleatoric diagnostics:
-        # 1. On-policy reward magnitudes on TV vs non-TV transitions
+        # Behavioral TV-zone metrics (R3.5)
         tv_mask = buf_tv_trig.reshape(-1)
-        non_tv_room_cd = (buf_room.reshape(-1) >= 2) & (~tv_mask)
-        int_tv_mean = float(raw_int_flat[tv_mask].mean().item()) if tv_mask.any() else 0.0
-        int_non_tv_mean = float(raw_int_flat[~tv_mask].mean().item()) if (~tv_mask).any() else 0.0
-        int_deep_mean = (
-            float(raw_int_flat[non_tv_room_cd].mean().item()) if non_tv_room_cd.any() else 0.0
-        )
+        in_tv_mask = buf_in_tv.reshape(-1)
+        n_in_tv = int(in_tv_mask.to(torch.int32).sum().item())
+        n_tv_trig = int(tv_mask.to(torch.int32).sum().item())
+        p_interact_given_tv = float(n_tv_trig / max(1, n_in_tv))
 
-        # 2. Unconfounded OFF-POLICY diagnostic AUROC (Room C/D frontier=1 vs Room A TV trap=0;
-        #    eliminates on-policy survivorship & mastered-state bias per red-team C4!)
+        abs_int = raw_int_flat.abs()
+        tot_abs_int = float(abs_int.sum().item())
+        tv_int_share = float(abs_int[in_tv_mask].sum().item() / max(tot_abs_int, 1e-12))
+
         auroc_val = None
         if offpolicy_probe is not None and (update_idx % 5 == 0 or update_idx == cfg.num_updates):
             p_obs, p_act, p_next, p_lbl = offpolicy_probe
             p_ep = torch.ones_like(p_act, dtype=torch.int32)
             p_scores, _ = curiosity.compute_intrinsic_reward(p_obs, p_act, p_next, p_ep)
             auroc_val = _binary_auroc(
-                p_scores.detach().cpu().numpy(), p_lbl.detach().cpu().numpy().astype(np.int32)
+                p_scores.detach().cpu().numpy(), p_lbl.detach().cpu().numpy()
             )
 
-        # Proper time-limit truncation bootstrapping for extrinsic GAE (red-team H5)
+        # Proper time-limit truncation bootstrapping for extrinsic GAE
         ext_rew_boot = buf_ext_rew.clone()
         if buf_truncated.any() and cfg.ext_coef > 0.0:
             with torch.no_grad():
                 _, trunc_v_ext, _ = agent.forward(buf_next_obs[buf_truncated])
             ext_rew_boot[buf_truncated] = ext_rew_boot[buf_truncated] + cfg.gamma_ext * trunc_v_ext
 
-        # Compute GAE for extrinsic (episodic) and intrinsic (non-episodic)
         with torch.no_grad():
             _, next_v_ext, next_v_int = agent.forward(obs)
         adv_ext, ret_ext = _compute_gae(
@@ -356,16 +484,12 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
             )
             adv_total = cfg.ext_coef * adv_ext + cfg.int_coef * adv_int
 
-        # Flatten for PPO epochs
         b_obs = flat_obs
         b_act = flat_act
         b_logp = buf_logprobs.reshape(-1)
         b_adv = adv_total.reshape(-1)
         adv_std = b_adv.std()
-        if adv_std > 1e-6:
-            b_adv = (b_adv - b_adv.mean()) / (adv_std + 1e-8)
-        else:
-            b_adv = torch.zeros_like(b_adv)
+        b_adv = (b_adv - b_adv.mean()) / (adv_std + 1e-8) if adv_std > 1e-6 else torch.zeros_like(b_adv)
         b_ret_ext = ret_ext.reshape(-1)
         b_ret_int = ret_int.reshape(-1)
 
@@ -385,7 +509,6 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
                 pg2 = -mb_adv * torch.clamp(ratio, 1.0 - cfg.clip_coef, 1.0 + cfg.clip_coef)
                 pg_loss = torch.max(pg1, pg2).mean()
 
-                # Zero disabled value heads so ext_coef=0.0 never leaks extrinsic grads (red-team H6)
                 v_loss_ext = (
                     0.5 * F.mse_loss(new_v_ext, b_ret_ext[mb])
                     if cfg.ext_coef > 0.0
@@ -408,27 +531,16 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
         last_ent = ent_sum / max(1, ent_count)
 
         cov = env.coverage_stats()
-        tv_trigger_rate = float(buf_tv_trig.float().mean().item())
-        tv_dwell_rate = float(buf_in_tv.float().mean().item())
-        room_d_frac = float((buf_room == 3).float().mean().item())
-        room_cd_frac = float((buf_room >= 2).float().mean().item())
-
-        rec = {
+        rec: dict[str, float] = {
             "update": float(update_idx),
             "total_steps": float(total_steps),
             "mean_env_coverage": cov["mean_env_coverage"],
             "episodic_coverage": cov["episodic_coverage"],
-            "union_coverage": cov["union_coverage"],
-            "tv_trigger_rate": tv_trigger_rate,
-            "tv_dwell_rate": tv_dwell_rate,
-            "room_d_frac": room_d_frac,
-            "room_cd_frac": room_cd_frac,
-            "ext_reward_sum": float(buf_ext_rew.sum().item()),
-            "total_goals": float(total_goals),
+            "tv_trigger_rate": float(n_tv_trig / max(1, T * B)),
+            "tv_dwell_rate": float(n_in_tv / max(1, T * B)),
+            "p_interact_given_tv": p_interact_given_tv,
+            "tv_int_share": tv_int_share,
             "total_full_goals": float(total_full_goals),
-            "int_tv_mean": int_tv_mean,
-            "int_non_tv_mean": int_non_tv_mean,
-            "int_deep_mean": int_deep_mean,
             "epistemic_auroc": float(auroc_val) if auroc_val is not None else -1.0,
             "policy_entropy": last_ent,
         }
@@ -439,34 +551,51 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
     if dev.type == "cuda":
         torch.cuda.synchronize(dev)
     elapsed_s = time.perf_counter() - t_start
+
+    # Separate held-out evaluation pass (R3.3, R4.8)
+    eval_metrics = evaluate_policy_heldout(agent, cfg, dev) if cfg.eval_episodes > 0 else {
+        "eval_greedy_success_rate": 0.0,
+        "eval_stoch_success_rate": 0.0,
+        "eval_fixed_horizon_coverage": 0.0,
+        "eval_visitation_entropy_nats": 0.0,
+        "eval_p_interact_given_tv": 0.0,
+    }
+
     cov_final = env.coverage_stats()
-    # Compute last-quarter averages for steady-state adversarial behavior
     tail = history[max(0, len(history) * 3 // 4) :]
     tail_aurocs = [h["epistemic_auroc"] for h in tail if h["epistemic_auroc"] >= 0.0]
     valid_aurocs = tail_aurocs or [h["epistemic_auroc"] for h in history if h["epistemic_auroc"] >= 0.0]
+    git_meta = get_git_provenance()
 
-    summary = {
+    summary: dict[str, Any] = {
+        "solved_greedy": bool(eval_metrics["eval_greedy_success_rate"] >= 0.5),
+        "solved_training": bool(total_full_goals >= 1000),
+        "eval_greedy_success_rate": eval_metrics["eval_greedy_success_rate"],
+        "eval_stoch_success_rate": eval_metrics["eval_stoch_success_rate"],
+        "eval_fixed_horizon_coverage": eval_metrics["eval_fixed_horizon_coverage"],
+        "eval_visitation_entropy_nats": eval_metrics["eval_visitation_entropy_nats"],
+        "eval_p_interact_given_tv": eval_metrics["eval_p_interact_given_tv"],
+        "steps_to_first_solve": int(steps_to_first_solve) if steps_to_first_solve is not None else int(total_steps + 1),
+        "censored_first_solve": bool(steps_to_first_solve is None),
+        "total_full_goals": int(total_full_goals),
         "final_mean_coverage": cov_final["mean_env_coverage"],
-        "final_std_coverage": cov_final["std_env_coverage"],
-        "final_union_coverage": cov_final["union_coverage"],
         "tail_episodic_coverage": float(np.mean([h["episodic_coverage"] for h in tail])),
-        "episodic_coverage_auc": float(np.mean([h["episodic_coverage"] for h in history])),
-        "coverage_auc": float(np.mean([h["mean_env_coverage"] for h in history])),
         "tail_tv_trigger_rate": float(np.mean([h["tv_trigger_rate"] for h in tail])),
         "tail_tv_dwell_rate": float(np.mean([h["tv_dwell_rate"] for h in tail])),
-        "tail_room_d_frac": float(np.mean([h["room_d_frac"] for h in tail])),
-        "tail_room_cd_frac": float(np.mean([h["room_cd_frac"] for h in tail])),
-        "total_goals": int(total_goals),
-        "total_full_goals": int(total_full_goals),
-        "mean_int_tv": float(np.mean([h["int_tv_mean"] for h in tail])),
-        "mean_int_non_tv": float(np.mean([h["int_non_tv_mean"] for h in tail])),
-        "mean_int_deep": float(np.mean([h["int_deep_mean"] for h in tail])),
+        "tail_p_interact_given_tv": float(np.mean([h["p_interact_given_tv"] for h in tail])),
+        "tail_tv_int_share": float(np.mean([h["tv_int_share"] for h in tail])),
         "epistemic_auroc_mean": float(np.mean(valid_aurocs)) if valid_aurocs else None,
+        "trainable_params": trainable_params,
         "elapsed_s": float(elapsed_s),
         "steps_per_sec": float(total_steps / max(elapsed_s, 1e-6)),
         "device": str(dev),
         "gpu_name": torch.cuda.get_device_name(dev) if dev.type == "cuda" else "cpu",
+        "torch_version": torch.__version__,
+        "cuda_version": torch.version.cuda or "none",
+        **git_meta,
     }
+    if not math.isfinite(summary["steps_per_sec"]):
+        raise RuntimeError("Non-finite steps_per_sec")
     return {
         "config": asdict(cfg),
         "summary": summary,

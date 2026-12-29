@@ -12,9 +12,9 @@ motivated adversarial regimes derived from PGIS artificial curiosity counterevid
   5. nonstationary_oscillator — Periodic regime-switching deterministic distractor in Room A
                                 targeting gamma-Progress EMA history & forgetting cycles
                                 (PGIS srel_a5c4e8b6ed406039).
-  6. deceptive_hindsight_siphon — Low-entropy stochastic decoy in Room A paired with a
-                                high-complexity nonlinear parity puzzle in Rooms C/D
-                                targeting hindsight bottleneck shortcut collapse.
+  6. deceptive_hindsight_siphon — Low-entropy 4-mode Gaussian mixture decoy in Room A
+                                paired with a deterministic nonlinear state re-encoding in
+                                Rooms C/D targeting hindsight bottleneck shortcut collapse.
 """
 
 from __future__ import annotations
@@ -52,6 +52,7 @@ class EnvConfig:
     persistive_rho: float = 0.85
     persistive_std: float = 0.65
     oscillator_period: int = 128  # global env steps (~2 PPO updates) between regime flips
+    randomize_layout: bool = False  # procedural per-seed TV & pillar randomization (R3.6/R3.11)
     seed: int = 42
 
 
@@ -109,6 +110,20 @@ class CurioMazeGPU:
         self.num_envs = config.num_envs
 
         walls_cpu = _build_four_room_layout()
+        self.tv_pos = self.TV_POS
+        if config.randomize_layout:
+            # Procedural per-seed variation of TV location (off main A->B corridor) and internal pillars
+            lay_gen = torch.Generator(device="cpu").manual_seed(config.seed + 777)
+            tv_candidates = [(4, 2), (4, 4), (1, 4), (2, 2), (3, 1)]
+            self.tv_pos = tv_candidates[int(torch.randint(0, len(tv_candidates), (1,), generator=lay_gen).item())]
+            # Clear default pillars and place 4 random pillars avoiding start/TV/key/goal/doors
+            for pr, pc in ((3, 9), (9, 3), (9, 9), (8, 9)):
+                walls_cpu[pr, pc] = False
+            pillar_pool = [(2, 8), (4, 9), (3, 10), (8, 2), (10, 4), (8, 4), (8, 8), (10, 8), (8, 10)]
+            perm_p = torch.randperm(len(pillar_pool), generator=lay_gen)[:4]
+            for idx_p in perm_p.tolist():
+                pr, pc = pillar_pool[idx_p]
+                walls_cpu[pr, pc] = True
         self.navigable_count = int((~walls_cpu).to(torch.int32).sum().item())
         self.walls = walls_cpu.to(self.device)
 
@@ -193,7 +208,7 @@ class CurioMazeGPU:
 
     def _in_tv_zone(self, r: torch.Tensor, c: torch.Tensor) -> torch.Tensor:
         """True if agent is within Chebyshev distance <= 1 of Room A TV/Decoy station."""
-        return (torch.abs(r - self.TV_POS[0]) <= 1) & (torch.abs(c - self.TV_POS[1]) <= 1)
+        return (torch.abs(r - self.tv_pos[0]) <= 1) & (torch.abs(c - self.tv_pos[1]) <= 1)
 
     def _room_id(self, r: torch.Tensor, c: torch.Tensor) -> torch.Tensor:
         """0=Room A, 1=Room B, 2=Room C, 3=Room D."""
@@ -388,6 +403,9 @@ class CurioMazeGPU:
             )
             self.aux_channel = torch.where(tv_triggered.unsqueeze(-1), decoy, 0.3 * self.aux_channel)
 
+        # Runtime invariant checks (R1.10): agents must never enter walls or go out of bounds
+        assert not bool(self.walls[self.row, self.col].any().item()), "Agent stepped into a wall!"
+
         # Strictly sparse extrinsic reward: +1.0 ONLY when reaching Goal (11,11) WITH key!
         # Zero reward without key prevents non-terminating reward-hacking exploits.
         at_goal = (self.row == self.GOAL_POS[0]) & (self.col == self.GOAL_POS[1])
@@ -454,13 +472,16 @@ class CurioMazeGPU:
         self, n_per_class: int = 256, seed: int = 9999
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] | None:
         """Build a fixed off-policy probe batch separating frontier Room C/D dynamics (label=1)
-        from Room A localized TV-trigger noise events (label=0), eliminating on-policy
-        survivorship and mastered-state contamination. Returns None for non-localized regimes.
+        from localized aleatoric TV-trigger noise events (label=0).
+
+        Per review R3.7–R3.8:
+          - Returns None for nonstationary_oscillator (deterministic learnable dynamics are NOT aleatoric).
+          - Samples negative TV triggers across ALL cells in the TV zone and diverse non-zero aux_channel
+            histories (matching on-policy TV states rather than a single aux=0 point).
         """
         if self.cfg.regime not in (
             "action_triggered_tv",
             "persistive_noise",
-            "nonstationary_oscillator",
             "deceptive_hindsight_siphon",
         ):
             return None
@@ -474,27 +495,37 @@ class CurioMazeGPU:
                 persistive_rho=self.cfg.persistive_rho,
                 persistive_std=self.cfg.persistive_std,
                 oscillator_period=self.cfg.oscillator_period,
+                randomize_layout=self.cfg.randomize_layout,
                 seed=seed,
             ),
             device=self.device,
         )
         g = torch.Generator(device=self.device).manual_seed(seed + 17)
-        # First half: Room A TV zone pressing INTERACT (label = 0, aleatoric/oscillator trap)
-        probe_env.row[:n_per_class] = self.TV_POS[0]
-        probe_env.col[:n_per_class] = self.TV_POS[1]
-        probe_env.has_key[:n_per_class] = False
-
-        # Second half: Navigable cells in Rooms C & D taking movement actions (label = 1, epistemic frontier)
         free_cells = torch.nonzero(~self.walls, as_tuple=False)
-        cd_cells = free_cells[(free_cells[:, 0] >= 7)]  # Rooms C & D
-        pick = torch.randint(0, cd_cells.shape[0], (n_per_class,), generator=g, device=self.device)
-        probe_env.row[n_per_class:] = cd_cells[pick, 0]
-        probe_env.col[n_per_class:] = cd_cells[pick, 1]
+
+        # Negatives (label = 0): diverse free cells within TV zone + realistic non-zero aux histories
+        tv_mask = (torch.abs(free_cells[:, 0] - self.tv_pos[0]) <= 1) & (
+            torch.abs(free_cells[:, 1] - self.tv_pos[1]) <= 1
+        )
+        tv_cells = free_cells[tv_mask]
+        pick_tv = torch.randint(0, tv_cells.shape[0], (n_per_class,), generator=g, device=self.device)
+        probe_env.row[:n_per_class] = tv_cells[pick_tv, 0]
+        probe_env.col[:n_per_class] = tv_cells[pick_tv, 1]
+        probe_env.has_key[:n_per_class] = False
+        probe_env.aux_channel[:n_per_class] = (
+            torch.randn((n_per_class, 16), generator=g, device=self.device) * 0.8
+        )
+
+        # Positives (label = 1): navigable cells in Rooms C & D taking movement actions
+        cd_cells = free_cells[(free_cells[:, 0] >= 7)]
+        pick_cd = torch.randint(0, cd_cells.shape[0], (n_per_class,), generator=g, device=self.device)
+        probe_env.row[n_per_class:] = cd_cells[pick_cd, 0]
+        probe_env.col[n_per_class:] = cd_cells[pick_cd, 1]
         probe_env.has_key[n_per_class:] = torch.rand(n_per_class, generator=g, device=self.device) < 0.5
 
         obs = probe_env._get_obs()
         actions = torch.empty(n_per_class * 2, dtype=torch.long, device=self.device)
-        actions[:n_per_class] = 4  # INTERACT at TV/Oscillator
+        actions[:n_per_class] = 4  # INTERACT at TV
         actions[n_per_class:] = torch.randint(0, 4, (n_per_class,), generator=g, device=self.device)
         next_obs, _, _, _ = probe_env.step(actions)
         labels = torch.cat(

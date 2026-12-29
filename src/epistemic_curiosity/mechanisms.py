@@ -30,7 +30,7 @@ from __future__ import annotations
 import copy
 import math
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 import torch
 import torch.nn.functional as F
@@ -40,10 +40,12 @@ ALL_METHODS: tuple[str, ...] = (
     "no_curiosity",
     "icm",
     "rnd",
-    "noveld",
+    "noveld_simhash",
+    "noveld_oracle",
+    "oracle_count",
     "ensemble_disagreement",
     "gamma_progress",
-    "hindsight_curiosity",
+    "hindsight_bvae_proxy",
     "variational_empowerment",
     "gehc",
 )
@@ -101,26 +103,27 @@ class MechanismConfig:
     lr: float = 1e-3
     # NovelD
     noveld_alpha: float = 0.5
+    simhash_bits: int = 12  # 4096 hash buckets for observation-only NovelD SimHash (R4.1)
     # Ensemble Disagreement
     ensemble_size: int = 5
     # Gamma-Progress
     ema_gamma: float = 0.96
     violate_pre_update_order: bool = False  # Adversarial ablation flag
-    clamp_lp_nonnegative: bool = False  # Adversarial ablation flag (red-team C1: half-normal bias!)
-    # Hindsight Curiosity (beta-VAE approximation with full ELBO reward)
+    clamp_lp_nonnegative: bool = False  # Adversarial ablation flag (C1 half-normal bias)
+    # Hindsight Curiosity (beta-VAE proxy with consistent per-dim KL scaling; R2.9-R2.11)
     hindsight_latent_dim: int = 16
     hindsight_beta_kl: float = 0.01
-    # GEHC-specific parameters & ablation switches
+    hindsight_reward_include_kl: bool = True
+    # GEHC-specific parameters & true ablation switches (R2.3, R2.13)
     gehc_gamma_fast: float = 0.96
     gehc_gamma_slow: float = 0.995
-    gehc_target_kl: float = 4.0
+    gehc_target_kl: float = 0.25  # per-latent-dim target KL (0.25 * 16 = 4.0 nats total)
     gehc_kl_dual_lr: float = 0.05
     gehc_num_prototypes: int = 16
     gehc_geodesic_weight: float = 0.25
-    gehc_prior_dropout: float = 0.15  # keeps z=0 prior prediction strictly in-distribution!
+    gehc_prior_dropout: float = 0.25  # trains f(s,a,z=0) = E[s'|s,a] cleanly in-distribution (R2.3)
     gehc_use_hindsight: bool = True
-    gehc_use_gamma_progress: bool = True
-    gehc_use_dual_shadow: bool = True
+    gehc_progress_mode: Literal["dual_gamma", "single_gamma", "raw_error", "none"] = "dual_gamma"
     gehc_use_geodesic: bool = True
     gehc_use_empowerment_gate: bool = True
 
@@ -133,6 +136,13 @@ class BaseCuriosityModule(nn.Module):
     def __init__(self, cfg: MechanismConfig) -> None:
         super().__init__()
         self.cfg = cfg
+
+    @torch.no_grad()
+    def warmup_obs_rms(self, obs: torch.Tensor) -> None:
+        """Warm up observation normalizer with random-policy samples before Rollout 1 (§2.8)."""
+        rms = getattr(self, "obs_rms", None)
+        if isinstance(rms, RunningMeanStd):
+            rms.update(obs)
 
     @torch.no_grad()
     def compute_intrinsic_reward(
@@ -317,12 +327,14 @@ class RNDModule(BaseCuriosityModule):
 
 
 class NovelDModule(RNDModule):
-    """NovelD Frontier Exploration Criterion (Zhang et al., PGIS paper:38340dfc3e).
+    """NovelD Frontier Exploration with Oracle ERIR (Zhang et al., PGIS paper:38340dfc3e).
 
-    r_i(s, a, s') = max(novelty(s') - alpha * novelty(s), 0) * I{N_ep(s') == 1}.
+    NOTE (review R4.1): uses ground-truth environment episodic counts (cell_id, has_key),
+    which are noise-invariant by construction. Compare with NovelDSimHashModule for a
+    fair observation-only episodic restriction baseline.
     """
 
-    name = "noveld"
+    name = "noveld_oracle"
 
     @torch.no_grad()
     def compute_intrinsic_reward(
@@ -344,6 +356,95 @@ class NovelDModule(RNDModule):
             "int_raw_mean": float(reward.mean().item()),
             "noveld_diff_mean": float(diff.mean().item()),
         }
+
+
+class NovelDSimHashModule(RNDModule):
+    """Fair Observation-Only NovelD using SimHash Episodic Memory (review R4.1).
+
+    Computes episodic state visit counts strictly from raw normalized observations via
+    random-hyperplane SimHash (Tang et al., NeurIPS 2017): h(s) = bitpack(sign(A * norm(s))).
+    Because noise channels are part of obs, action-triggered white noise hashes to fresh
+    buckets — providing an apples-to-apples comparison without oracle state abstraction!
+    """
+
+    name = "noveld_simhash"
+
+    def __init__(self, cfg: MechanismConfig) -> None:
+        super().__init__(cfg)
+        n_bits = cfg.simhash_bits
+        self.register_buffer("hash_proj", torch.randn((cfg.obs_dim, n_bits), dtype=torch.float32))
+        self.register_buffer("bit_weights", (2 ** torch.arange(n_bits, dtype=torch.long)))
+        self._table_size = 1 << n_bits
+        self._ep_table: torch.Tensor | None = None
+
+    @torch.no_grad()
+    def compute_simhash_ep_counts(
+        self, obs_seq: torch.Tensor, dones_seq: torch.Tensor
+    ) -> torch.Tensor:
+        """Compute per-step episodic SimHash counts over a (T, B, D) rollout tensor."""
+        T, B, _ = obs_seq.shape
+        if self._ep_table is None or self._ep_table.shape[0] != B or self._ep_table.device != obs_seq.device:
+            self._ep_table = torch.zeros((B, self._table_size), dtype=torch.int32, device=obs_seq.device)
+        batch_idx = torch.arange(B, device=obs_seq.device)
+        counts = torch.zeros((T, B), dtype=torch.int32, device=obs_seq.device)
+        for t in range(T):
+            norm_s = self.obs_rms.normalize(obs_seq[t])
+            bits = (norm_s @ self.hash_proj > 0.0).long()
+            bucket = (bits * self.bit_weights).sum(dim=-1)
+            self._ep_table[batch_idx, bucket] += 1
+            counts[t] = self._ep_table[batch_idx, bucket]
+            if dones_seq[t].any():
+                done_idx = torch.nonzero(dones_seq[t], as_tuple=False).squeeze(-1)
+                self._ep_table[done_idx] = 0
+        return counts
+
+    @torch.no_grad()
+    def compute_intrinsic_reward(
+        self,
+        obs: torch.Tensor,
+        actions: torch.Tensor,
+        next_obs: torch.Tensor,
+        ep_visit_counts: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, dict[str, float]]:
+        nov_s = self.novelty(obs)
+        nov_next = self.novelty(next_obs)
+        diff = torch.clamp(nov_next - self.cfg.noveld_alpha * nov_s, min=0.0)
+        if ep_visit_counts is not None:
+            reward = diff * (ep_visit_counts == 1).float()
+        else:
+            reward = diff
+        return reward, {
+            "int_raw_mean": float(reward.mean().item()),
+            "noveld_diff_mean": float(diff.mean().item()),
+        }
+
+
+class OracleCountModule(BaseCuriosityModule):
+    """Explicit Oracle Upper-Bound Exploration Bonus: r_i = 1 / sqrt(N_ep(cell, has_key)) (R4.1)."""
+
+    name = "oracle_count"
+
+    @torch.no_grad()
+    def compute_intrinsic_reward(
+        self,
+        obs: torch.Tensor,
+        actions: torch.Tensor,
+        next_obs: torch.Tensor,
+        ep_visit_counts: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, dict[str, float]]:
+        if ep_visit_counts is None:
+            reward = torch.ones(obs.shape[0], device=obs.device)
+        else:
+            reward = 1.0 / torch.sqrt(ep_visit_counts.float().clamp_min(1.0))
+        return reward, {"int_raw_mean": float(reward.mean().item())}
+
+    def update(
+        self,
+        obs: torch.Tensor,
+        actions: torch.Tensor,
+        next_obs: torch.Tensor,
+    ) -> dict[str, float]:
+        return {"curiosity_loss": 0.0}
 
 
 class EnsembleDisagreementModule(BaseCuriosityModule):
@@ -488,14 +589,14 @@ class GammaProgressModule(BaseCuriosityModule):
 
 
 class HindsightCuriosityModule(BaseCuriosityModule):
-    """Curiosity in Hindsight (Jarrett et al., PGIS paper:0bf040eca1).
+    """Beta-VAE Hindsight Bottleneck Proxy (approximate proxy to Jarrett et al., paper:0bf040eca1).
 
-    Learns a KL-bottlenecked hindsight latent q_psi(z_t | s_t, a_t, s_{t+1}) that absorbs
-    unpredictable aleatoric noise into z_t, so hindsight-conditioned world-model error
-    reflects predictable epistemic novelty rather than irreducible noise.
+    NOTE (review R2.9–R2.11): Uses a standard Gaussian prior D_KL(q_psi(z|s,a,s') || N(0,I))
+    normalized per latent dimension (mean over z_dim, matching per-obs-dim mean MSE) rather
+    than Jarrett et al.'s contrastive InfoNCE mutual-information invariance critic I(Z; S, A).
     """
 
-    name = "hindsight_curiosity"
+    name = "hindsight_bvae_proxy"
 
     def __init__(self, cfg: MechanismConfig) -> None:
         super().__init__(cfg)
@@ -530,14 +631,17 @@ class HindsightCuriosityModule(BaseCuriosityModule):
         a_oh = F.one_hot(actions.long(), num_classes=self.cfg.num_actions).float()
 
         mu, logvar = self._encode_hindsight(norm_s, a_oh, norm_next)
-        # Match training stochasticity (sample z ~ q_psi) and include beta_kl * KL penalty
-        # in the intrinsic reward (beta-VAE approximation to Jarrett et al. Eq. 12: rec + inv).
         std = torch.exp(0.5 * logvar)
         z = mu + std * torch.randn_like(std)
         pred_hindsight = self.predictor(torch.cat([norm_s, a_oh, z], dim=-1))
         rec_err = (pred_hindsight - norm_next).pow(2).mean(dim=-1)
-        kl = -0.5 * (1.0 + logvar - mu.pow(2) - logvar.exp()).sum(dim=-1)
-        reward = rec_err + self.cfg.hindsight_beta_kl * kl
+        # Consistent per-dim mean KL matching per-dim mean MSE (review R2.11)
+        kl = -0.5 * (1.0 + logvar - mu.pow(2) - logvar.exp()).mean(dim=-1)
+        reward = (
+            rec_err + self.cfg.hindsight_beta_kl * kl
+            if self.cfg.hindsight_reward_include_kl
+            else rec_err
+        )
         return reward, {
             "int_raw_mean": float(reward.mean().item()),
             "hindsight_rec_mean": float(rec_err.mean().item()),
@@ -560,7 +664,7 @@ class HindsightCuriosityModule(BaseCuriosityModule):
         z = mu + std * torch.randn_like(std)
         pred = self.predictor(torch.cat([norm_s, a_oh, z], dim=-1))
         rec_loss = (pred - norm_next).pow(2).mean(dim=-1).mean()
-        kl_loss = (-0.5 * (1.0 + logvar - mu.pow(2) - logvar.exp()).sum(dim=-1)).mean()
+        kl_loss = (-0.5 * (1.0 + logvar - mu.pow(2) - logvar.exp()).mean(dim=-1)).mean()
         loss = rec_loss + self.cfg.hindsight_beta_kl * kl_loss
 
         self.opt.zero_grad(set_to_none=True)
@@ -647,17 +751,18 @@ class VariationalEmpowermentModule(BaseCuriosityModule):
 def fisher_rao_geodesic_distance(p: torch.Tensor, q: torch.Tensor, eps: float = 1e-8) -> torch.Tensor:
     """Exact Fisher-Rao Riemannian geodesic distance on the categorical simplex Delta^(M-1).
 
-    Uses the numerically exact Hellinger-arcsin identity:
-      d_FR(p, q) = 2 * arcsin(sqrt(0.5 * sum_i (sqrt(p_i) - sqrt(q_i))^2)) in [0, pi],
-    which equals 0.0 identically at p == q (avoiding arccos(1 - eps) singular derivative bias).
+    Review R2.1 fix: on the unit sphere in the positive orthant, BC = cos(theta) and
+    ||sqrt(p) - sqrt(q)||_2 = 2 * sin(theta/2), so:
+      d_FR(p, q) = 2 * arccos(BC) = 4 * arcsin(0.5 * ||sqrt(p) - sqrt(q)||_2) in [0, pi].
+    Equals 0.0 identically at p == q, matches 2*arccos(BC) everywhere in the interior,
+    and avoids arccos'(1) = -inf numerical blowup.
     """
     p_safe = torch.clamp(p, min=eps)
     q_safe = torch.clamp(q, min=eps)
     p_safe = p_safe / p_safe.sum(dim=-1, keepdim=True)
     q_safe = q_safe / q_safe.sum(dim=-1, keepdim=True)
-    h_sq = 0.5 * (torch.sqrt(p_safe) - torch.sqrt(q_safe)).pow(2).sum(dim=-1)
-    h = torch.sqrt(torch.clamp(h_sq, min=0.0, max=1.0))
-    return 2.0 * torch.asin(h)
+    half_chord = 0.5 * torch.linalg.vector_norm(torch.sqrt(p_safe) - torch.sqrt(q_safe), dim=-1)
+    return 4.0 * torch.asin(torch.clamp(half_chord, min=0.0, max=1.0 / math.sqrt(2.0)))
 
 
 class GEHCModule(BaseCuriosityModule):
@@ -688,7 +793,10 @@ class GEHCModule(BaseCuriosityModule):
         self.obs_rms = RunningMeanStd((cfg.obs_dim,))
         z_dim = cfg.hindsight_latent_dim
 
-        # 1. Hindsight variational bottleneck + forward world model
+        # 1. Hindsight variational bottleneck + EMA world-model shadows (review R2.3):
+        #    hindsight_enc shields world_new gradients from aleatoric noise during training,
+        #    while learning progress & Fisher-Rao belief shifts are scored at z = 0 (prior-
+        #    denoised via prior_dropout) so white noise cannot be autoencoded into fake progress.
         self.hindsight_enc = _mlp(
             cfg.obs_dim * 2 + cfg.num_actions, cfg.hidden_dim, z_dim * 2, depth=2
         )
@@ -724,10 +832,14 @@ class GEHCModule(BaseCuriosityModule):
         )
         self.opt = torch.optim.Adam(trainable_params, lr=cfg.lr)
 
-    def _encode_hindsight(
-        self, norm_s: torch.Tensor, a_oh: torch.Tensor, norm_next: torch.Tensor
+    def _encode_hindsight_with(
+        self,
+        enc: nn.Module,
+        norm_s: torch.Tensor,
+        a_oh: torch.Tensor,
+        norm_next: torch.Tensor,
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        h = self.hindsight_enc(torch.cat([norm_s, a_oh, norm_next], dim=-1))
+        h = enc(torch.cat([norm_s, a_oh, norm_next], dim=-1))
         mu, logvar = h.chunk(2, dim=-1)
         logvar = torch.clamp(logvar, -6.0, 2.0)
         return mu, logvar
@@ -759,40 +871,47 @@ class GEHCModule(BaseCuriosityModule):
         norm_next = self.obs_rms.normalize(next_obs)
         a_oh = F.one_hot(actions.long(), num_classes=self.cfg.num_actions).float()
 
+        # Evaluate learning progress on the PRIOR-DENOISED forward prediction z = 0 (review R2.3):
+        # Scoring f(s, a, z_hindsight) allows the hindsight autoencoder to make genuine progress
+        # learning the identity map on pure white noise (+0.36 bias caught by test R5.11!).
+        # Evaluating progress at z = 0 (trained cleanly via 25% prior dropout) guarantees that
+        # stationary white noise is strictly unlearnable (E[Delta L] <= 0) while hindsight z still
+        # shields the world model's gradient updates from aleatoric noise during training!
         if self.cfg.gehc_use_hindsight:
-            mu, logvar = self._encode_hindsight(norm_s, a_oh, norm_next)
-            std = torch.exp(0.5 * logvar)
-            z_eval: torch.Tensor | None = mu + std * torch.randn_like(std)
-            kl = -0.5 * (1.0 + logvar - mu.pow(2) - logvar.exp()).sum(dim=-1)
+            mu_n, lv_n = self._encode_hindsight_with(self.hindsight_enc, norm_s, a_oh, norm_next)
+            kl_new = -0.5 * (1.0 + lv_n - mu_n.pow(2) - lv_n.exp()).mean(dim=-1)
+            z_zero: torch.Tensor | None = torch.zeros(
+                (obs.shape[0], self.cfg.hindsight_latent_dim), device=obs.device
+            )
         else:
-            z_eval = None
-            kl = torch.zeros(obs.shape[0], device=obs.device)
+            kl_new = torch.zeros(obs.shape[0], device=obs.device)
+            z_zero = None
 
-        loss_new = self._world_loss(self.world_new, norm_s, a_oh, z_eval, norm_next)
+        beta_cur = self.log_beta.exp().detach()
+        loss_new = self._world_loss(self.world_new, norm_s, a_oh, z_zero, norm_next)
 
-        if self.cfg.gehc_use_gamma_progress:
-            loss_fast = self._world_loss(self.world_fast, norm_s, a_oh, z_eval, norm_next)
+        mode = self.cfg.gehc_progress_mode
+        if mode in ("dual_gamma", "single_gamma"):
+            loss_fast = self._world_loss(self.world_fast, norm_s, a_oh, z_zero, norm_next)
             delta_fast = loss_fast - loss_new
-            if self.cfg.gehc_use_dual_shadow:
-                loss_slow = self._world_loss(self.world_slow, norm_s, a_oh, z_eval, norm_next)
+            if mode == "dual_gamma":
+                loss_slow = self._world_loss(self.world_slow, norm_s, a_oh, z_zero, norm_next)
                 delta_slow = loss_slow - loss_new
-                # Signed conservative dual-timescale progress (red-team C1: no clamp(min=0) bias!)
                 raw_prog = torch.minimum(delta_fast, delta_slow)
             else:
                 raw_prog = delta_fast
             prog_term = torch.clamp(raw_prog, min=0.0) if self.cfg.clamp_lp_nonnegative else raw_prog
-        else:
+        elif mode == "raw_error":
             raw_prog = loss_new
             prog_term = loss_new
+        elif mode == "none":
+            raw_prog = torch.zeros(obs.shape[0], device=obs.device)
+            prog_term = raw_prog
+        else:
+            raise ValueError(f"Unknown gehc_progress_mode: {mode!r}")
 
-        # Bounded Fisher-Rao geodesic prototype-shift surrogate d_FR / pi in [0, 1].
-        # Uses in-distribution prior dropout z=0 prediction AND respects dual-shadow guard (red-team H3).
+        # Exact Fisher-Rao geodesic prototype-shift surrogate d_FR / pi in [0, 1] (review R2.1, H3).
         if self.cfg.gehc_use_geodesic:
-            z_zero = (
-                torch.zeros((obs.shape[0], self.cfg.hindsight_latent_dim), device=obs.device)
-                if self.cfg.gehc_use_hindsight
-                else None
-            )
             inp_prior = (
                 torch.cat([norm_s, a_oh, z_zero], dim=-1)
                 if z_zero is not None
@@ -803,7 +922,7 @@ class GEHCModule(BaseCuriosityModule):
             b_new = F.softmax(self.proto_assign(pred_new_prior) * 2.0, dim=-1)
             b_fast = F.softmax(self.proto_assign(pred_fast_prior) * 2.0, dim=-1)
             d_fr = fisher_rao_geodesic_distance(b_fast, b_new)
-            if self.cfg.gehc_use_dual_shadow:
+            if mode == "dual_gamma":
                 pred_slow_prior = self.world_slow(inp_prior)
                 b_slow = F.softmax(self.proto_assign(pred_slow_prior) * 2.0, dim=-1)
                 d_fr = torch.minimum(d_fr, fisher_rao_geodesic_distance(b_slow, b_new))
@@ -833,8 +952,8 @@ class GEHCModule(BaseCuriosityModule):
             "gehc_fisher_rao_mean": float(d_fr.mean().item()),
             "gehc_emp_gate_mean": float(gate.mean().item()),
             "gehc_emp_ba_mean": float(emp_ba.mean().item()),
-            "gehc_kl_mean": float(kl.mean().item()),
-            "gehc_beta": float(self.log_beta.exp().item()),
+            "gehc_kl_mean": float(kl_new.mean().item()),
+            "gehc_beta": float(beta_cur.item()),
         }
 
     def update(
@@ -848,7 +967,7 @@ class GEHCModule(BaseCuriosityModule):
         norm_next = self.obs_rms.normalize(next_obs)
         a_oh = F.one_hot(actions.long(), num_classes=self.cfg.num_actions).float()
 
-        # Update EMA shadows BEFORE stepping new weights
+        # Update EMA world-model shadows BEFORE stepping new weights
         with torch.no_grad():
             gf = self.cfg.gehc_gamma_fast
             gs = self.cfg.gehc_gamma_slow
@@ -860,20 +979,18 @@ class GEHCModule(BaseCuriosityModule):
                 p_f.mul_(gf).add_(p_n, alpha=1.0 - gf)
                 p_s.mul_(gs).add_(p_n, alpha=1.0 - gs)
 
-        # 1. Hindsight-conditioned world model ELBO with prior-zero dropout (red-team H3)
+        # 1. Hindsight-conditioned world model ELBO with prior-zero dropout
         if self.cfg.gehc_use_hindsight:
-            mu, logvar = self._encode_hindsight(norm_s, a_oh, norm_next)
+            mu, logvar = self._encode_hindsight_with(self.hindsight_enc, norm_s, a_oh, norm_next)
             std = torch.exp(0.5 * logvar)
             z = mu + std * torch.randn_like(std)
-            # Apply 15% prior dropout (z -> 0) so world_new(s, a, 0) stays strictly in-distribution
-            # and learns the conditional mean E[s' | s, a] for Fisher-Rao prototype shifts.
             if self.cfg.gehc_prior_dropout > 0.0:
                 keep_mask = (
                     torch.rand((obs.shape[0], 1), device=obs.device) >= self.cfg.gehc_prior_dropout
                 ).float()
                 z = z * keep_mask
             rec_loss = self._world_loss(self.world_new, norm_s, a_oh, z, norm_next).mean()
-            kl_loss = (-0.5 * (1.0 + logvar - mu.pow(2) - logvar.exp()).sum(dim=-1)).mean()
+            kl_loss = (-0.5 * (1.0 + logvar - mu.pow(2) - logvar.exp()).mean(dim=-1)).mean()
             beta = self.log_beta.exp().detach()
             world_loss = rec_loss + beta * kl_loss
         else:
@@ -897,7 +1014,7 @@ class GEHCModule(BaseCuriosityModule):
         nn.utils.clip_grad_norm_(self.parameters(), 5.0)
         self.opt.step()
 
-        # Dual ascent on log(beta) to maintain target hindsight channel capacity C_target
+        # Dual ascent on log(beta) to maintain target per-dim KL rate C_target
         if self.cfg.gehc_use_hindsight:
             with torch.no_grad():
                 kl_err = kl_loss.detach() - self.cfg.gehc_target_kl
@@ -916,7 +1033,7 @@ class GEHCModule(BaseCuriosityModule):
 def build_curiosity_module(
     method: str, cfg: MechanismConfig | None = None, **overrides: Any
 ) -> BaseCuriosityModule:
-    """Factory creating any of the 9 PGIS-grounded curiosity engines or ablations."""
+    """Factory creating any of the PGIS-grounded curiosity engines or ablations."""
     c = cfg if cfg is not None else MechanismConfig()
     if overrides:
         c = copy.copy(c)
@@ -928,9 +1045,13 @@ def build_curiosity_module(
         "icm": ICMModule,
         "rnd": RNDModule,
         "noveld": NovelDModule,
+        "noveld_oracle": NovelDModule,
+        "noveld_simhash": NovelDSimHashModule,
+        "oracle_count": OracleCountModule,
         "ensemble_disagreement": EnsembleDisagreementModule,
         "gamma_progress": GammaProgressModule,
         "hindsight_curiosity": HindsightCuriosityModule,
+        "hindsight_bvae_proxy": HindsightCuriosityModule,
         "variational_empowerment": VariationalEmpowermentModule,
         "gehc": GEHCModule,
     }

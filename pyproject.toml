@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "PGIS-Grounded Artificial Curiosity Mechanisms, Symbolic Invariant Verification, and Dual-GPU Adversarial Exploration Benchmarks"
 readme = "README.md"
 license = {text = "MIT"}
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 authors = [
     {name = "danindiana"}
 ]

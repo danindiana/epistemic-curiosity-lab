@@ -9,9 +9,10 @@ build/
 *.pt
 *.ckpt
 .DS_Store
-# Large raw per-step rollout dumps (>10 MB each); compact aggregated_summary.json,
-# symbolic_verification.json, and gpu_scaling.json are tracked in git.
+# Uncompressed working JSONL (compressed results/runs.jsonl.gz + checksums ARE tracked in git!)
+results/runs.jsonl
 results/main_matrix.json
 results/gehc_ablations.json
 results/adversarial_probes.json
+
 

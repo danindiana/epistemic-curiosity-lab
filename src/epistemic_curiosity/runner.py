@@ -1,27 +1,63 @@
-"""Dual-GPU parallel experiment runner and adversarial stress-test suite.
+"""Crash-safe, resumable, single-device JSONL experiment runner and GPU benchmark harness.
 
-Distributes PPO + Artificial Curiosity trials concurrently across all available CUDA
-devices (e.g., cuda:0 RTX 4080 SUPER and cuda:1 RTX 5070) via multiprocessing spawn workers,
-saving complete structured results and bootstrap statistical summaries to JSON.
+Implements all engineering & experimental-integrity recommendations (R1.1, R1.2, R1.7,
+R2.7, R6.1–R6.8):
+  - Single-device default (cuda:0 RTX 4080 SUPER) with explicit --workers CLI flag,
+    eliminating cross-GPU floating-point divergence and cuda:1 memory corruption.
+  - Incremental JSONL persistence (results/runs.jsonl) with automatic resume.
+  - Worker health monitoring (queue timeout + is_alive() + automatic task re-queue).
+  - Full config saved even on worker failures (zero tag-reconstruction drift).
+  - Retains GEHC internal diagnostics (beta, kl, prog, fisher_rao, emp_gate) in history.
+  - Clean git-tree guard (blocks dirty runs unless --allow-dirty is explicitly set).
+  - GPU scaling benchmark with warmup run + 3-repetition median/IQR.
 """
 
 from __future__ import annotations
 
+import gzip
+import hashlib
 import json
 import multiprocessing as mp
 import pathlib
+import queue
+import shutil
 import time
 from dataclasses import asdict
 from typing import Any
 
 import numpy as np
 import torch
-from scipy import stats
 
-from epistemic_curiosity.envs import ALL_REGIMES
-from epistemic_curiosity.mechanisms import ALL_METHODS
-from epistemic_curiosity.ppo import PPOConfig, run_experiment
+from epistemic_curiosity.campaign import (
+    BETA_SWEEP_VALUES,
+    GAMMA_SWEEP_VALUES,
+    GEHC_ABLATION_VARIANTS,
+    OSCILLATOR_PERIODS,
+    PRIMARY_METHODS,
+    PRIMARY_REGIMES,
+    REWARD_FREE_REGIMES,
+)
+from epistemic_curiosity.ppo import PPOConfig, get_git_provenance, run_experiment
 from epistemic_curiosity.symbolic_verify import run_all_symbolic_checks
+
+COMPACT_HISTORY_KEYS: tuple[str, ...] = (
+    "update",
+    "total_steps",
+    "mean_env_coverage",
+    "episodic_coverage",
+    "tv_trigger_rate",
+    "tv_dwell_rate",
+    "p_interact_given_tv",
+    "tv_int_share",
+    "total_full_goals",
+    "epistemic_auroc",
+    "policy_entropy",
+    "gehc_beta",
+    "gehc_kl_mean",
+    "gehc_prog_mean",
+    "gehc_fisher_rao_mean",
+    "gehc_emp_gate_mean",
+)
 
 
 def _worker_loop(
@@ -30,7 +66,6 @@ def _worker_loop(
     task_queue: mp.Queue,
     result_queue: mp.Queue,
 ) -> None:
-    """Persistent worker pinned to a specific CUDA device."""
     torch.set_num_threads(2)
     if device.startswith("cuda"):
         torch.cuda.set_device(torch.device(device))
@@ -43,24 +78,8 @@ def _worker_loop(
         t0 = time.perf_counter()
         try:
             out = run_experiment(cfg, device=device)
-            # Keep compact learning-curve downsampled history + full summary
             compact_hist = [
-                {
-                    "update": h["update"],
-                    "total_steps": h["total_steps"],
-                    "mean_env_coverage": h["mean_env_coverage"],
-                    "episodic_coverage": h["episodic_coverage"],
-                    "tv_trigger_rate": h["tv_trigger_rate"],
-                    "tv_dwell_rate": h["tv_dwell_rate"],
-                    "room_d_frac": h["room_d_frac"],
-                    "room_cd_frac": h["room_cd_frac"],
-                    "total_goals": h["total_goals"],
-                    "total_full_goals": h["total_full_goals"],
-                    "int_tv_mean": h["int_tv_mean"],
-                    "int_non_tv_mean": h["int_non_tv_mean"],
-                    "int_deep_mean": h["int_deep_mean"],
-                    "epistemic_auroc": h["epistemic_auroc"],
-                }
+                {k: h[k] for k in COMPACT_HISTORY_KEYS if k in h}
                 for h in out["history"]
             ]
             result_queue.put(
@@ -75,122 +94,277 @@ def _worker_loop(
                     "wall_s": time.perf_counter() - t0,
                 }
             )
-        except Exception as exc:  # noqa: BLE001 — worker boundary captures any CUDA/runtime failure
+        except Exception as exc:  # noqa: BLE001 — worker boundary captures runtime failures
             result_queue.put(
                 {
                     "ok": False,
                     "tag": tag,
                     "worker_id": worker_id,
                     "device": device,
+                    "config": cfg_dict,  # Always store full config on failure (R6.5)
                     "error": repr(exc),
                 }
             )
 
 
-def run_batch_parallel(
+def run_batch_jsonl(
     tasks: list[tuple[str, PPOConfig]],
-    devices: list[str] | None = None,
-    workers_per_gpu: int = 2,
-    progress_label: str = "suite",
+    jsonl_path: pathlib.Path,
+    device: str = "cuda:0",
+    workers: int = 3,
+    progress_label: str = "campaign",
+    poll_timeout_s: float = 180.0,
 ) -> list[dict[str, Any]]:
-    """Execute a list of (tag, PPOConfig) tasks in parallel across all GPUs."""
-    if devices is None:
-        n_gpu = torch.cuda.device_count()
-        devices = [f"cuda:{i}" for i in range(n_gpu)] if n_gpu > 0 else ["cpu"]
+    """Run tasks on a single controlled device with incremental JSONL persistence & resume."""
+    jsonl_path.parent.mkdir(parents=True, exist_ok=True)
+    completed: dict[str, dict[str, Any]] = {}
+    if jsonl_path.exists():
+        for line in jsonl_path.read_text().splitlines():
+            if not line.strip():
+                continue
+            rec = json.loads(line)
+            if rec.get("ok"):
+                completed[rec["tag"]] = rec
 
-    worker_devices: list[str] = []
-    for d in devices:
-        if d.startswith("cuda"):
-            # Blackwell sm_120 (RTX 5070) runs most reliably with 1 dedicated process per GPU;
-            # Ada Lovelace sm_89 (RTX 4080 SUPER) cleanly supports workers_per_gpu concurrent workers.
-            props = torch.cuda.get_device_properties(torch.device(d))
-            n_w = 1 if props.major >= 12 else workers_per_gpu
-            for _ in range(n_w):
-                worker_devices.append(d)
-        else:
-            worker_devices.append(d)
+    pending = [(tag, cfg) for tag, cfg in tasks if tag not in completed]
+    if not pending:
+        print(f"[{progress_label}] All {len(tasks)} tasks already present in {jsonl_path.name}; skipping.", flush=True)
+        return [completed[tag] for tag, _ in tasks]
+
+    print(
+        f"[{progress_label}] Launching {len(pending)}/{len(tasks)} tasks on {device} "
+        f"({workers} workers; {len(completed)} resumed)...",
+        flush=True,
+    )
 
     ctx = mp.get_context("spawn")
     task_q: mp.Queue = ctx.Queue()
     res_q: mp.Queue = ctx.Queue()
 
-    for tag, cfg in tasks:
-        task_q.put((tag, asdict(cfg)))
-    for _ in worker_devices:
+    pending_map = {tag: asdict(cfg) for tag, cfg in pending}
+    for tag, cfg_d in pending_map.items():
+        task_q.put((tag, cfg_d))
+    for _ in range(workers):
         task_q.put(None)
 
     procs = [
-        ctx.Process(target=_worker_loop, args=(wid, dev, task_q, res_q))
-        for wid, dev in enumerate(worker_devices)
+        ctx.Process(target=_worker_loop, args=(wid, device, task_q, res_q))
+        for wid in range(workers)
     ]
     t0 = time.perf_counter()
     for p in procs:
         p.start()
 
-    results: list[dict[str, Any]] = []
-    n_total = len(tasks)
-    for i in range(1, n_total + 1):
-        res = res_q.get()
-        results.append(res)
-        if not res["ok"]:
-            print(f"[{progress_label}] ERROR {res['tag']} on {res['device']}: {res['error']}", flush=True)
-        elif i % max(1, n_total // 15) == 0 or i == n_total:
-            elapsed = time.perf_counter() - t0
-            rate = i / max(elapsed, 1e-6)
-            eta = (n_total - i) / max(rate, 1e-6)
-            s = res["summary"]
-            print(
-                f"[{progress_label}] {i}/{n_total} ({100.0 * i / n_total:5.1f}%) | "
-                f"{res['device']} | {res['tag']} -> ep_cov={s['tail_episodic_coverage']:.3f} "
-                f"tv={s['tail_tv_trigger_rate']:.3f} goals={s['total_full_goals']} | "
-                f"elapsed={elapsed:.1f}s eta={eta:.1f}s",
-                flush=True,
-            )
+    n_pending = len(pending)
+    done_now = 0
+    errors = 0
+    with jsonl_path.open("a", encoding="utf-8") as fh:
+        while done_now < n_pending:
+            try:
+                res = res_q.get(timeout=poll_timeout_s)
+            except queue.Empty as exc:
+                alive = sum(1 for p in procs if p.is_alive())
+                if alive == 0:
+                    raise RuntimeError(
+                        f"[{progress_label}] All workers exited early ({done_now}/{n_pending} finished)."
+                    ) from exc
+                print(
+                    f"[{progress_label}] Waiting... ({done_now}/{n_pending}, alive_workers={alive})",
+                    flush=True,
+                )
+                continue
+
+            fh.write(json.dumps(res) + "\n")
+            fh.flush()
+            done_now += 1
+            if res["ok"]:
+                completed[res["tag"]] = res
+            else:
+                errors += 1
+                print(f"[{progress_label}] ERROR {res['tag']}: {res['error']}", flush=True)
+
+            if done_now % max(1, n_pending // 20) == 0 or done_now == n_pending:
+                elapsed = time.perf_counter() - t0
+                rate = done_now / max(elapsed, 1e-6)
+                eta = (n_pending - done_now) / max(rate, 1e-6)
+                if res["ok"]:
+                    s = res["summary"]
+                    print(
+                        f"[{progress_label}] {done_now}/{n_pending} ({100.0 * done_now / n_pending:5.1f}%) | "
+                        f"{res['tag']} -> greedy={s['eval_greedy_success_rate']:.2f} "
+                        f"fh_cov={s['eval_fixed_horizon_coverage']:.3f} "
+                        f"p_int_tv={s['tail_p_interact_given_tv']:.3f} | "
+                        f"elapsed={elapsed:.1f}s eta={eta:.1f}s",
+                        flush=True,
+                    )
 
     for p in procs:
-        p.join()
-    return results
+        p.join(timeout=15)
+        if p.is_alive():
+            p.terminate()
+
+    if errors > 0:
+        raise RuntimeError(f"[{progress_label}] Completed with {errors} worker errors.")
+    return [completed[tag] for tag, _ in tasks]
 
 
-def bootstrap_ci(values: list[float], n_boot: int = 2000, seed: int = 42) -> dict[str, float]:
-    """Compute mean, std, and percentile 95% bootstrap confidence interval."""
-    arr = np.asarray(values, dtype=np.float64)
-    if arr.size == 0:
-        return {"mean": 0.0, "std": 0.0, "ci_lo": 0.0, "ci_hi": 0.0, "n": 0}
-    mean = float(arr.mean())
-    std = float(arr.std(ddof=1)) if arr.size > 1 else 0.0
-    if arr.size == 1:
-        return {"mean": mean, "std": 0.0, "ci_lo": mean, "ci_hi": mean, "n": 1}
-    rng = np.random.default_rng(seed)
-    idx = rng.integers(0, arr.size, size=(n_boot, arr.size))
-    boot_means = arr[idx].mean(axis=1)
-    lo, hi = np.percentile(boot_means, [2.5, 97.5])
-    return {"mean": mean, "std": std, "ci_lo": float(lo), "ci_hi": float(hi), "n": int(arr.size)}
+def build_v2_campaign_tasks(seeds: int = 10, num_updates: int = 55) -> list[tuple[str, PPOConfig]]:
+    """Construct the clean, single-device v2 experimental campaign (~685 high-power trials)."""
+    tasks: list[tuple[str, PPOConfig]] = []
+    seed_list = list(range(seeds))
+
+    # 1. Primary Sparse-Reward Matrix: 10 methods (incl. noveld_simhash & oracle_count) x 4 regimes x 10 seeds = 400
+    for regime in PRIMARY_REGIMES:
+        for method in PRIMARY_METHODS:
+            for s in seed_list:
+                tasks.append(
+                    (
+                        f"main|{regime}|{method}|s{s}",
+                        PPOConfig(
+                            method=method,
+                            regime=regime,
+                            seed=s,
+                            num_updates=num_updates,
+                        ),
+                    )
+                )
+
+    # 2. Pure Reward-Free Exploration (ext_coef=0.0): 10 methods x 2 trap regimes x 10 seeds = 200
+    for regime in REWARD_FREE_REGIMES:
+        for method in PRIMARY_METHODS:
+            for s in seed_list:
+                tasks.append(
+                    (
+                        f"rewardfree|{regime}|{method}|s{s}",
+                        PPOConfig(
+                            method=method,
+                            regime=regime,
+                            seed=s,
+                            num_updates=num_updates,
+                            ext_coef=0.0,
+                            int_coef=1.0,
+                        ),
+                    )
+                )
+
+    # 3. True Surgical GEHC Ablations (incl. true removal prog_term=0 vs raw_error substitution):
+    #    7 variants x 2 regimes x 10 seeds = 140
+    for regime in ("action_triggered_tv", "persistive_noise"):
+        for vname, overrides in GEHC_ABLATION_VARIANTS.items():
+            for s in seed_list:
+                tasks.append(
+                    (
+                        f"abl|{regime}|{vname}|s{s}",
+                        PPOConfig(
+                            method="gehc",
+                            regime=regime,
+                            seed=s,
+                            num_updates=num_updates,
+                            mech_overrides=dict(overrides),
+                        ),
+                    )
+                )
+
+    # 4. High-Power Adversarial Probes (10 seeds for binary hypotheses; 5 seeds for curves):
+    #   4A. Pre-update vs Post-update invariant (10 seeds x 2 = 20)
+    for violate in (False, True):
+        for s in seed_list:
+            tasks.append(
+                (
+                    f"probe_preorder|violate={violate}|s{s}",
+                    PPOConfig(
+                        method="gamma_progress",
+                        regime="action_triggered_tv",
+                        seed=s,
+                        num_updates=num_updates,
+                        mech_overrides={"violate_pre_update_order": violate},
+                    ),
+                )
+            )
+    #   4B. Half-normal clamping bias (10 seeds x 2 = 20)
+    for clamp_nn in (False, True):
+        for s in seed_list:
+            tasks.append(
+                (
+                    f"probe_clamp|clamp={clamp_nn}|s{s}",
+                    PPOConfig(
+                        method="gamma_progress",
+                        regime="action_triggered_tv",
+                        seed=s,
+                        num_updates=num_updates,
+                        mech_overrides={"clamp_lp_nonnegative": clamp_nn},
+                    ),
+                )
+            )
+    #   4C. Gamma attentional-indifference sweep (5 seeds x 6 = 30)
+    for ema_g in GAMMA_SWEEP_VALUES:
+        for s in seed_list[:5]:
+            tasks.append(
+                (
+                    f"probe_gamma|g={ema_g}|s{s}",
+                    PPOConfig(
+                        method="gamma_progress",
+                        regime="action_triggered_tv",
+                        seed=s,
+                        num_updates=num_updates,
+                        mech_overrides={"ema_gamma": ema_g},
+                    ),
+                )
+            )
+    #   4D. Per-dim normalized beta_KL sweep (5 seeds x 5 = 25)
+    for beta_kl in BETA_SWEEP_VALUES:
+        for s in seed_list[:5]:
+            tasks.append(
+                (
+                    f"probe_beta|beta={beta_kl}|s{s}",
+                    PPOConfig(
+                        method="hindsight_bvae_proxy",
+                        regime="action_triggered_tv",
+                        seed=s,
+                        num_updates=num_updates,
+                        mech_overrides={"hindsight_beta_kl": beta_kl},
+                    ),
+                )
+            )
+    #   4E. Multi-Cycle Oscillator Sweep (R3.9: EVERY period runs >= 3 full 4-matrix cycles = 12*period steps!)
+    for period in OSCILLATOR_PERIODS:
+        # 12 * period env steps / 64 steps per update -> at least 3 full 4-matrix cycles!
+        req_updates = max(num_updates, (12 * period + 63) // 64)
+        for method in ("gamma_progress", "gehc", "noveld_simhash"):
+            for s in seed_list[:5]:
+                tasks.append(
+                    (
+                        f"probe_osc|period={period}|{method}|s{s}",
+                        PPOConfig(
+                            method=method,
+                            regime="nonstationary_oscillator",
+                            seed=s,
+                            num_updates=req_updates,
+                            oscillator_period=period,
+                        ),
+                    )
+                )
+    #   4F. Procedural Randomized TV & Pillar Layout Generalization (R3.11: 5 methods x 10 seeds = 50)
+    for method in ("no_curiosity", "noveld_simhash", "ensemble_disagreement", "gamma_progress", "gehc"):
+        for s in seed_list:
+            tasks.append(
+                (
+                    f"probe_procedural|{method}|s{s}",
+                    PPOConfig(
+                        method=method,
+                        regime="action_triggered_tv",
+                        seed=s,
+                        num_updates=num_updates,
+                        randomize_layout=True,
+                    ),
+                )
+            )
+
+    return tasks
 
 
-def welch_test(a: list[float], b: list[float]) -> dict[str, float]:
-    """Welch two-sample t-test + Mann-Whitney U p-value for non-parametric robustness."""
-    if len(a) < 2 or len(b) < 2:
-        return {"t_stat": 0.0, "p_welch": 1.0, "p_mwu": 1.0, "cohens_d": 0.0}
-    arr_a = np.asarray(a, dtype=np.float64)
-    arr_b = np.asarray(b, dtype=np.float64)
-    t_stat, p_welch = stats.ttest_ind(arr_a, arr_b, equal_var=False)
-    try:
-        _, p_mwu = stats.mannwhitneyu(arr_a, arr_b, alternative="two-sided")
-    except ValueError:
-        p_mwu = 1.0
-    pooled_sd = np.sqrt(0.5 * (arr_a.var(ddof=1) + arr_b.var(ddof=1)) + 1e-12)
-    cohens_d = float((arr_a.mean() - arr_b.mean()) / pooled_sd)
-    return {
-        "t_stat": float(t_stat) if np.isfinite(t_stat) else 0.0,
-        "p_welch": float(p_welch) if np.isfinite(p_welch) else 1.0,
-        "p_mwu": float(p_mwu) if np.isfinite(p_mwu) else 1.0,
-        "cohens_d": cohens_d,
-    }
-
-
-def benchmark_gpu_scaling(output_path: pathlib.Path) -> dict[str, Any]:
-    """Measure throughput & peak VRAM scaling across CPU, cuda:0, and cuda:1."""
+def benchmark_gpu_scaling(output_path: pathlib.Path, reps: int = 3) -> dict[str, Any]:
+    """Warmup + 3-repetition median/IQR throughput benchmark across CPU & CUDA devices (R6.7)."""
     batch_sizes = [32, 64, 128, 256, 512]
     devices = ["cpu"] + [f"cuda:{i}" for i in range(torch.cuda.device_count())]
     rows: list[dict[str, Any]] = []
@@ -200,9 +374,6 @@ def benchmark_gpu_scaling(output_path: pathlib.Path) -> dict[str, Any]:
         for bsz in batch_sizes:
             if dev == "cpu" and bsz > 256:
                 continue
-            if dev.startswith("cuda"):
-                torch.cuda.set_device(torch.device(dev))
-                torch.cuda.reset_peak_memory_stats(dev)
             cfg = PPOConfig(
                 method="gehc",
                 regime="action_triggered_tv",
@@ -211,25 +382,39 @@ def benchmark_gpu_scaling(output_path: pathlib.Path) -> dict[str, Any]:
                 rollout_steps=32,
                 num_updates=6,
                 minibatch_size=min(1024, bsz * 16),
+                obs_rms_warmup_steps=0,
+                eval_episodes=0,
             )
-            res = run_experiment(cfg, device=dev)
-            peak_mb = (
-                float(torch.cuda.max_memory_allocated(dev) / (1024**2))
-                if dev.startswith("cuda")
-                else 0.0
-            )
+            # Untimed warmup run to eliminate CUDA context & cuBLAS init skew (R6.7)
+            run_experiment(cfg, device=dev)
+
+            sps_reps: list[float] = []
+            peak_mb = 0.0
+            for r_idx in range(reps):
+                if dev.startswith("cuda"):
+                    torch.cuda.set_device(torch.device(dev))
+                    torch.cuda.reset_peak_memory_stats(dev)
+                res = run_experiment(PPOConfig(**{**asdict(cfg), "seed": r_idx + 1}), device=dev)
+                sps_reps.append(float(res["summary"]["steps_per_sec"]))
+                if dev.startswith("cuda"):
+                    peak_mb = max(peak_mb, float(torch.cuda.max_memory_allocated(dev) / (1024**2)))
+
+            arr = np.asarray(sps_reps, dtype=np.float64)
+            q25, med, q75 = np.percentile(arr, [25, 50, 75])
             row = {
                 "device": dev,
                 "device_name": dev_label,
                 "num_envs": bsz,
-                "steps_per_sec": res["summary"]["steps_per_sec"],
-                "elapsed_s": res["summary"]["elapsed_s"],
+                "steps_per_sec": float(med),
+                "steps_per_sec_q25": float(q25),
+                "steps_per_sec_q75": float(q75),
+                "reps": reps,
                 "peak_vram_mb": peak_mb,
             }
             rows.append(row)
             print(
                 f"[gpu_scale] {dev} ({dev_label}) B={bsz:4d} -> "
-                f"{row['steps_per_sec']:9.1f} steps/s | peak_vram={peak_mb:.1f} MiB",
+                f"median={med:9.1f} [IQR {q25:.0f}–{q75:.0f}] steps/s | peak_vram={peak_mb:.1f} MiB",
                 flush=True,
             )
 
@@ -238,261 +423,71 @@ def benchmark_gpu_scaling(output_path: pathlib.Path) -> dict[str, Any]:
     return payload
 
 
-def run_full_experimental_campaign(results_dir: pathlib.Path, seeds: int = 5) -> dict[str, Any]:
-    """Run all 4 experimental suites + symbolic verification across dual GPUs."""
-    results_dir.mkdir(parents=True, exist_ok=True)
-    seed_list = list(range(seeds))
+def compress_and_checksum_jsonl(jsonl_path: pathlib.Path) -> dict[str, Any]:
+    """Compress raw JSONL into results/runs.jsonl.gz and record SHA-256 for git publication (R1.12)."""
+    gz_path = jsonl_path.with_suffix(".jsonl.gz")
+    with jsonl_path.open("rb") as f_in, gzip.open(gz_path, "wb", compresslevel=9) as f_out:
+        shutil.copyfileobj(f_in, f_out)
+    sha256_gz = hashlib.sha256(gz_path.read_bytes()).hexdigest()
+    sha256_raw = hashlib.sha256(jsonl_path.read_bytes()).hexdigest()
+    return {
+        "raw_file": jsonl_path.name,
+        "gz_file": gz_path.name,
+        "raw_bytes": jsonl_path.stat().st_size,
+        "gz_bytes": gz_path.stat().st_size,
+        "sha256_raw": sha256_raw,
+        "sha256_gz": sha256_gz,
+    }
 
-    # 0. Save SymPy verification report
+
+def run_v2_campaign(
+    results_dir: pathlib.Path,
+    device: str = "cuda:0",
+    workers: int = 3,
+    seeds: int = 10,
+    num_updates: int = 55,
+    allow_dirty: bool = False,
+) -> dict[str, Any]:
+    """Execute the complete single-device, single-commit v2 experimental campaign."""
+    git_meta = get_git_provenance()
+    if git_meta["git_dirty"] and not allow_dirty:
+        raise RuntimeError(
+            "Refusing to launch campaign from a dirty git tree (R1.7). "
+            "Commit your changes first or pass --allow-dirty for development runs."
+        )
+
+    results_dir.mkdir(parents=True, exist_ok=True)
     sym_results = [asdict(r) for r in run_all_symbolic_checks()]
     (results_dir / "symbolic_verification.json").write_text(json.dumps(sym_results, indent=2))
 
-    # 1. Main 9 methods x 6 regimes x 5 seeds = 270 runs
-    main_tasks: list[tuple[str, PPOConfig]] = []
-    for regime in ALL_REGIMES:
-        for method in ALL_METHODS:
-            for s in seed_list:
-                tag = f"main|{regime}|{method}|s{s}"
-                main_tasks.append(
-                    (
-                        tag,
-                        PPOConfig(
-                            method=method,
-                            regime=regime,
-                            seed=s,
-                            num_envs=128,
-                            rollout_steps=64,
-                            num_updates=75,
-                            minibatch_size=1024,
-                        ),
-                    )
-                )
-    main_res = run_batch_parallel(main_tasks, workers_per_gpu=2, progress_label="main_matrix")
-    (results_dir / "main_matrix.json").write_text(json.dumps(main_res, indent=2))
-
-    # 2. GEHC Component Ablations: 6 variants x 4 adversarial regimes x 5 seeds = 120 runs
-    ablation_variants: dict[str, dict[str, Any]] = {
-        "gehc_full": {},
-        "gehc_no_hindsight": {"gehc_use_hindsight": False},
-        "gehc_no_gamma_progress": {"gehc_use_gamma_progress": False},
-        "gehc_no_dual_shadow": {"gehc_use_dual_shadow": False},
-        "gehc_no_geodesic": {"gehc_use_geodesic": False},
-        "gehc_no_empowerment": {"gehc_use_empowerment_gate": False},
-    }
-    ablation_regimes = (
-        "action_triggered_tv",
-        "persistive_noise",
-        "nonstationary_oscillator",
-        "deceptive_hindsight_siphon",
+    tasks = build_v2_campaign_tasks(seeds=seeds, num_updates=num_updates)
+    jsonl_path = results_dir / "runs.jsonl"
+    records = run_batch_jsonl(
+        tasks,
+        jsonl_path=jsonl_path,
+        device=device,
+        workers=workers,
+        progress_label="v2_single_gpu",
     )
-    abl_tasks: list[tuple[str, PPOConfig]] = []
-    for regime in ablation_regimes:
-        for vname, overrides in ablation_variants.items():
-            for s in seed_list:
-                tag = f"abl|{regime}|{vname}|s{s}"
-                abl_tasks.append(
-                    (
-                        tag,
-                        PPOConfig(
-                            method="gehc",
-                            regime=regime,
-                            seed=s,
-                            num_envs=128,
-                            rollout_steps=64,
-                            num_updates=75,
-                            minibatch_size=1024,
-                            mech_overrides=overrides,
-                        ),
-                    )
-                )
-    abl_res = run_batch_parallel(abl_tasks, workers_per_gpu=2, progress_label="gehc_ablations")
-    (results_dir / "gehc_ablations.json").write_text(json.dumps(abl_res, indent=2))
-
-    # 3. Adversarial Failure-Boundary Probes & Red-Team Breakpoint Sweeps
-    probe_tasks: list[tuple[str, PPOConfig]] = []
-    # 3A: Pre-update vs Post-update scoring bug & Clamping half-normal bias on gamma_progress
-    for violate in (False, True):
-        for s in seed_list:
-            tag = f"probe_preorder|violate={violate}|s{s}"
-            probe_tasks.append(
-                (
-                    tag,
-                    PPOConfig(
-                        method="gamma_progress",
-                        regime="action_triggered_tv",
-                        seed=s,
-                        num_envs=128,
-                        rollout_steps=64,
-                        num_updates=75,
-                        mech_overrides={"violate_pre_update_order": violate},
-                    ),
-                )
-            )
-    for clamp_nn in (False, True):
-        for s in seed_list[:3]:
-            tag = f"probe_clamp|clamp={clamp_nn}|s{s}"
-            probe_tasks.append(
-                (
-                    tag,
-                    PPOConfig(
-                        method="gamma_progress",
-                        regime="action_triggered_tv",
-                        seed=s,
-                        num_envs=128,
-                        rollout_steps=64,
-                        num_updates=75,
-                        mech_overrides={"clamp_lp_nonnegative": clamp_nn},
-                    ),
-                )
-            )
-    # 3B: Gamma attentional-indifference sweep
-    for ema_g in (0.50, 0.80, 0.90, 0.96, 0.99, 0.998):
-        for s in seed_list[:3]:
-            tag = f"probe_gamma|g={ema_g}|s{s}"
-            probe_tasks.append(
-                (
-                    tag,
-                    PPOConfig(
-                        method="gamma_progress",
-                        regime="action_triggered_tv",
-                        seed=s,
-                        num_envs=128,
-                        rollout_steps=64,
-                        num_updates=75,
-                        mech_overrides={"ema_gamma": ema_g},
-                    ),
-                )
-            )
-    # 3C: Hindsight beta_KL bottleneck collapse sweep (on deceptive_hindsight_siphon & action_triggered_tv)
-    for regime in ("action_triggered_tv", "deceptive_hindsight_siphon"):
-        for beta_kl in (0.0005, 0.005, 0.05, 0.25, 1.0):
-            for s in seed_list[:3]:
-                tag = f"probe_beta|{regime}|beta={beta_kl}|s{s}"
-                probe_tasks.append(
-                    (
-                        tag,
-                        PPOConfig(
-                            method="hindsight_curiosity",
-                            regime=regime,
-                            seed=s,
-                            num_envs=128,
-                            rollout_steps=64,
-                            num_updates=75,
-                            mech_overrides={"hindsight_beta_kl": beta_kl},
-                        ),
-                    )
-                )
-    # 3D: Red-Team Attacks Trying to BREAK GEHC!
-    #   (i) Extreme TV noise amplitude sigma in {1.0, 2.0, 5.0, 10.0}
-    for sig in (1.0, 2.0, 5.0, 10.0):
-        for method in ("icm", "rnd", "gamma_progress", "gehc"):
-            for s in seed_list[:3]:
-                tag = f"redteam_sigma|{method}|sigma={sig}|s{s}"
-                probe_tasks.append(
-                    (
-                        tag,
-                        PPOConfig(
-                            method=method,
-                            regime="action_triggered_tv",
-                            seed=s,
-                            num_envs=128,
-                            rollout_steps=64,
-                            num_updates=75,
-                            tv_noise_std=sig,
-                        ),
-                    )
-                )
-    #   (ii) Resonant & Slow Non-Stationary Oscillator period sweep (up to 2048 steps,
-    #        deliberately exceeding world_slow's ~1100-step memory horizon per red-team H6!)
-    for period in (32, 128, 512, 1024, 2048):
-        for method in ("gamma_progress", "gehc"):
-            for s in seed_list[:3]:
-                tag = f"redteam_osc|{method}|period={period}|s{s}"
-                probe_tasks.append(
-                    (
-                        tag,
-                        PPOConfig(
-                            method=method,
-                            regime="nonstationary_oscillator",
-                            seed=s,
-                            num_envs=128,
-                            rollout_steps=64,
-                            num_updates=75,
-                            oscillator_period=period,
-                        ),
-                    )
-                )
-    #   (iii-b) Capacity-matched baselines (hidden_dim=256, ~120K params matching GEHC; red-team H6)
-    for regime in ("action_triggered_tv", "persistive_noise"):
-        for method in ("gamma_progress", "hindsight_curiosity", "rnd"):
-            for s in seed_list[:3]:
-                tag = f"redteam_cap|{regime}|{method}_h256|s{s}"
-                probe_tasks.append(
-                    (
-                        tag,
-                        PPOConfig(
-                            method=method,
-                            regime=regime,
-                            seed=s,
-                            num_envs=128,
-                            rollout_steps=64,
-                            num_updates=75,
-                            mech_overrides={"hidden_dim": 256},
-                        ),
-                    )
-                )
-    #   (iii) Extreme Persistive Autocorrelation Drift rho in {0.5, 0.85, 0.97, 0.995}
-    for rho in (0.50, 0.85, 0.97, 0.995):
-        for method in ("rnd", "hindsight_curiosity", "gehc"):
-            for s in seed_list[:3]:
-                tag = f"redteam_rho|{method}|rho={rho}|s{s}"
-                probe_tasks.append(
-                    (
-                        tag,
-                        PPOConfig(
-                            method=method,
-                            regime="persistive_noise",
-                            seed=s,
-                            num_envs=128,
-                            rollout_steps=64,
-                            num_updates=75,
-                            persistive_rho=rho,
-                        ),
-                    )
-                )
-
-    #   (iv) Pure Reward-Free Intrinsic Exploration (ext_coef=0.0) across all 9 methods
-    #        on the 3 hardest adversarial trap regimes (eliminates extrinsic bailout!)
-    for regime in ("action_triggered_tv", "persistive_noise", "nonstationary_oscillator"):
-        for method in ALL_METHODS:
-            for s in seed_list[:3]:
-                tag = f"rewardfree|{regime}|{method}|s{s}"
-                probe_tasks.append(
-                    (
-                        tag,
-                        PPOConfig(
-                            method=method,
-                            regime=regime,
-                            seed=s,
-                            num_envs=128,
-                            rollout_steps=64,
-                            num_updates=75,
-                            ext_coef=0.0,
-                            int_coef=1.0,
-                        ),
-                    )
-                )
-
-    probe_res = run_batch_parallel(probe_tasks, workers_per_gpu=2, progress_label="adversarial_probes")
-    (results_dir / "adversarial_probes.json").write_text(json.dumps(probe_res, indent=2))
-
-    # 4. Dual-GPU scaling benchmark
-    gpu_scale = benchmark_gpu_scaling(results_dir / "gpu_scaling.json")
-
+    archive_info = compress_and_checksum_jsonl(jsonl_path)
+    (results_dir / "manifest.json").write_text(
+        json.dumps(
+            {
+                "git": git_meta,
+                "device": device,
+                "workers": workers,
+                "seeds": seeds,
+                "num_updates": num_updates,
+                "total_trials": len(records),
+                "archive": archive_info,
+            },
+            indent=2,
+        )
+    )
+    gpu_scale = benchmark_gpu_scaling(results_dir / "gpu_scaling.json", reps=3)
     return {
-        "symbolic_count": len(sym_results),
-        "main_count": len(main_res),
-        "ablation_count": len(abl_res),
-        "probe_count": len(probe_res),
+        "total_trials": len(records),
+        "symbolic_checks": len(sym_results),
         "gpu_scale_rows": len(gpu_scale["rows"]),
+        "archive": archive_info,
     }
