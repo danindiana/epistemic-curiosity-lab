@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#131D3A"/>
+      <stop offset="100%" stop-color="#0B1020"/>
+    </radialGradient>
+    <linearGradient id="cyanViolet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00E5FF"/>
+      <stop offset="55%" stop-color="#7C4DFF"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+    <radialGradient id="spark" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFF7CC"/>
+      <stop offset="45%" stop-color="#FFB300"/>
+      <stop offset="100%" stop-color="#FF6D00" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="256" rx="36" fill="url(#bg)"/>
+  <!-- Outer compass ring -->
+  <circle cx="128" cy="128" r="98" fill="none" stroke="#334155" stroke-width="2"/>
+  <circle cx="128" cy="128" r="88" fill="none" stroke="url(#cyanViolet)" stroke-width="2.5" opacity="0.85"/>
+  <!-- Left white-noise scatter & labyrinth arcs -->
+  <g fill="#94A3B8" opacity="0.65">
+    <rect x="46" y="88" width="3" height="3"/><rect x="54" y="102" width="2.5" height="2.5"/>
+    <rect x="42" y="122" width="3" height="3"/><rect x="58" y="148" width="2.5" height="2.5"/>
+    <rect x="50" y="166" width="3" height="3"/><rect x="64" y="76" width="2.5" height="2.5"/>
+    <rect x="68" y="176" width="2.5" height="2.5"/><rect x="38" y="140" width="2" height="2"/>
+  </g>
+  <path d="M 128 58 A 70 70 0 0 0 128 198" fill="none" stroke="#38BDF8" stroke-width="2" stroke-dasharray="14 6" opacity="0.7"/>
+  <path d="M 128 74 A 54 54 0 0 0 128 182" fill="none" stroke="#60A5FA" stroke-width="2" stroke-dasharray="9 7" opacity="0.65"/>
+  <!-- Right Riemannian geodesic orbits -->
+  <ellipse cx="146" cy="128" rx="52" ry="30" fill="none" stroke="#7C4DFF" stroke-width="2.2" transform="rotate(-24 146 128)" opacity="0.85"/>
+  <ellipse cx="146" cy="128" rx="52" ry="30" fill="none" stroke="#00E5FF" stroke-width="2.2" transform="rotate(24 146 128)" opacity="0.85"/>
+  <path d="M 128 54 A 74 74 0 0 1 128 202" fill="none" stroke="#EC4899" stroke-width="2.4" opacity="0.9"/>
+  <!-- Central compass star -->
+  <polygon points="128,42 138,118 214,128 138,138 128,214 118,138 42,128 118,118" fill="#11182C" stroke="url(#cyanViolet)" stroke-width="2.8"/>
+  <polygon points="128,78 134,122 178,128 134,134 128,178 122,134 78,128 122,122" fill="url(#cyanViolet)" opacity="0.35"/>
+  <!-- Epistemic gold spark -->
+  <circle cx="128" cy="128" r="24" fill="url(#spark)"/>
+  <polygon points="128,108 133,123 148,128 133,133 128,148 123,133 108,128 123,123" fill="#FFD54F"/>
+</svg>

@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "epistemic-curiosity-lab"
+version = "0.1.0"
+description = "PGIS-Grounded Artificial Curiosity Mechanisms, Symbolic Invariant Verification, and Dual-GPU Adversarial Exploration Benchmarks"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "danindiana"}
+]
+dependencies = [
+    "torch>=2.5",
+    "numpy>=1.26",
+    "scipy>=1.12",
+    "sympy>=1.13",
+    "matplotlib>=3.8",
+    "seaborn>=0.13",
+    "pydantic>=2.7",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"

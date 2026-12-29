@@ -1,0 +1,70 @@
+[
+  {
+    "name": "white_noise_fixation_witness",
+    "pgis_ref": "srel_7b79a84091cd750e",
+    "passed": true,
+    "summary": "Raw L2 error remains sigma_a^2 > 0 (4 at sigma_a=2) while LP=0 and IG->0.",
+    "details": {
+      "expected_raw_l2": "sigma_a**2",
+      "expected_gamma_lp": "0",
+      "bayesian_ig_expr": "log(1 + sigma_e**2/sigma_a**2)/2",
+      "ig_limit_sigma_e_0": "0",
+      "witness_sigma_a_2": {
+        "raw_l2": 4,
+        "gamma_lp": 0,
+        "bayesian_ig": 0.0
+      }
+    }
+  },
+  {
+    "name": "exchangeable_ema_counterexample_and_dpi",
+    "pgis_ref": "srel_a5c4e8b6ed406039",
+    "passed": true,
+    "summary": "Posterior is order-invariant (diff=0), while EMA shadow differs by gamma*(1-gamma)*(sigma_0^2/(sigma_0^2+sigma_a^2))*(y1-y2) (witness=0.1800); strict 1-step DPI gap = 0.2027 > 0.",
+    "details": {
+      "posterior_diff": "0",
+      "ema_diff": "-gamma*sigma_0**2*(gamma - 1)*(y1 - y2)/(sigma_0**2 + sigma_a**2)",
+      "dpi_gap": "log(sigma_t**2/(sigma_a**2 + sigma_t**2) + 1)/2",
+      "witness_ema_diff": 0.18,
+      "witness_dpi_gap": 0.2027325540540822
+    }
+  },
+  {
+    "name": "fisher_rao_geodesic_surprise",
+    "pgis_ref": "srel_a49964b56181e1b1",
+    "passed": true,
+    "summary": "Local ratio d_FR^2/(2*D_KL) = 1; KL violates triangle inequality (1.7578 > 0.8789) while d_FR obeys it (1.8546 <= 1.8546) and stays bounded by pi=3.1416.",
+    "details": {
+      "local_ratio": "1",
+      "kl_pq": 1.7577796618689758,
+      "kl_pr_plus_rq": 0.8788898309344878,
+      "fr_pq": 1.8545904360032242,
+      "fr_pr_plus_rq": 1.8545904360032246,
+      "fr_boundary_max": 3.141592653589793
+    }
+  },
+  {
+    "name": "alpha_divergence_curiosity",
+    "pgis_ref": "mech_info_geom_alpha_curiosity",
+    "passed": true,
+    "summary": "alpha->-1 recovers -log(p_s)/2, alpha=-1/2 recovers -4/3 + 4/(3*sqrt(p_s)), f''(x) = -alpha*x**(alpha - 1)/(alpha - 1) < 0 on (-1, 0).",
+    "details": {
+      "limit_alpha_minus_1": "-log(p_s)/2",
+      "at_alpha_minus_half": "-4/3 + 4/(3*sqrt(p_s))",
+      "second_derivative": "-alpha*x**(alpha - 1)/(alpha - 1)",
+      "second_derivative_witness": -0.11785113019775792
+    }
+  },
+  {
+    "name": "variational_empowerment_bound",
+    "pgis_ref": "mech_variational_empowerment",
+    "passed": true,
+    "summary": "Barber-Agakov gap equals D_KL >= 0 (0 at exact inverse, 0.1163 under mismatch); passive uncontrollable channel yields I(A; S') = 0.0e+00.",
+    "details": {
+      "gap_expr": "e*log(e/q_e) + (1 - e)*log((1 - e)/(1 - q_e))",
+      "tight_at_match": true,
+      "mismatched_gap_witness": 0.11632175658600451,
+      "passive_noise_mi": 0.0
+    }
+  }
+]
