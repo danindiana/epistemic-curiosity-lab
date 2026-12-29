@@ -358,25 +358,36 @@ def plot_epistemic_separation(agg: dict[str, Any], out_dir: pathlib.Path) -> Non
         ax.legend(fontsize=8.2, loc="upper right")
         ax.grid(True, axis="y")
 
-    # Panel B: Procedural Randomized Layout Generalization (10 seeds)
+    # Panel B: Fixed v2.1 Procedural Randomized Layout Generalization (matched layout_seed + OOD)
     ax2 = axes[1]
+    supp_cells = agg.get("v2_1_supplement", {}).get("cells", {})
     proc_methods = ["no_curiosity", "noveld_simhash", "ensemble_disagreement", "gamma_progress", "gehc"]
     px = np.arange(len(proc_methods))
-    w2 = 0.34
+    w2 = 0.25
     fixed_sr = [agg["main_matrix"]["action_triggered_tv"][m]["solve_rate_greedy"]["rate"] * 100.0 for m in proc_methods]
-    proc_sr = [probes[f"probe_procedural|{m}"]["solve_rate_greedy"]["rate"] * 100.0 for m in proc_methods]
-    proc_pi = [probes[f"probe_procedural|{m}"]["tail_p_interact_given_tv"]["iqm"] * 100.0 for m in proc_methods]
-
-    ax2.bar(px - w2 / 2, fixed_sr, width=w2, color="#3B82F6", label="Fixed Map: Greedy Solve Rate (%) ↑")
-    ax2.bar(px + w2 / 2, proc_sr, width=w2, color="#10B981", label="Procedural Map: Greedy Solve Rate (%) ↑")
-    ax2.plot(px, proc_pi, "s--", color="#F43F5E", lw=2.2, ms=7, label="Procedural Map: P(INTERACT|TV) (%) ↓")
+    has_v21_proc = all(f"v21_procedural|{m}" in supp_cells for m in proc_methods)
+    if has_v21_proc:
+        proc_sr = [supp_cells[f"v21_procedural|{m}"]["solve_rate_greedy"]["rate"] * 100.0 for m in proc_methods]
+        ood_sr = [supp_cells[f"v21_procedural|{m}"]["solve_rate_ood_greedy"]["rate"] * 100.0 for m in proc_methods]
+        proc_pi = [supp_cells[f"v21_procedural|{m}"]["tail_p_interact_given_tv"]["iqm"] * 100.0 for m in proc_methods]
+        ax2.bar(px - w2, fixed_sr, width=w2, color="#3B82F6", label="Fixed Map: Solve (%) ↑")
+        ax2.bar(px, proc_sr, width=w2, color="#10B981", label="Procedural In-Dist (Matched Layout): Solve (%) ↑")
+        ax2.bar(px + w2, ood_sr, width=w2, color="#A855F7", label="Zero-Shot OOD Layout: Solve (%) ↑")
+        ax2.plot(px, proc_pi, "s--", color="#F43F5E", lw=2.2, ms=7, label="Procedural In-Dist: P(INTERACT|TV) (%) ↓")
+        ax2.set_title("(b) Fixed v2.1 Procedural Layout: In-Dist vs. Zero-Shot OOD (10 Seeds)")
+    else:
+        proc_sr = [probes[f"probe_procedural|{m}"]["solve_rate_greedy"]["rate"] * 100.0 for m in proc_methods]
+        proc_pi = [probes[f"probe_procedural|{m}"]["tail_p_interact_given_tv"]["iqm"] * 100.0 for m in proc_methods]
+        ax2.bar(px - w2 / 2, fixed_sr, width=w2, color="#3B82F6", label="Fixed Map: Greedy Solve Rate (%) ↑")
+        ax2.bar(px + w2 / 2, proc_sr, width=w2, color="#10B981", label="Procedural Map: Greedy Solve Rate (%) ↑")
+        ax2.plot(px, proc_pi, "s--", color="#F43F5E", lw=2.2, ms=7, label="Procedural Map: P(INTERACT|TV) (%) ↓")
+        ax2.set_title("(b) Procedural Randomized TV & Pillar Generalization (10 Seeds)")
     ax2.axhline(20.0, color="#94A3B8", ls=":", lw=1.3, label="Uniform Action Chance (20%)")
     ax2.set_xticks(px)
     ax2.set_xticklabels([METHOD_META[m][0] for m in proc_methods], rotation=20, ha="right", fontsize=8.8)
-    ax2.set_ylim(0, 112)
+    ax2.set_ylim(0, 122)
     ax2.set_ylabel("Percentage (%)")
-    ax2.set_title("(b) Procedural Randomized TV & Pillar Generalization (10 Seeds)")
-    ax2.legend(fontsize=8.0, loc="upper right")
+    ax2.legend(fontsize=7.6, loc="upper right")
     ax2.grid(True, axis="y")
 
     fig.suptitle(
@@ -396,9 +407,10 @@ def plot_ablations_and_redteam(agg: dict[str, Any], out_dir: pathlib.Path) -> No
     fig, axes = plt.subplots(2, 2, figsize=(15.8, 10.6), dpi=200)
     probes = agg["probes"]
 
-    # (a) True Surgical GEHC Ablations (10 seeds, incl. true removal vs raw_error substitution!)
+    # (a) Exploratory GEHC Ablations + Constant-Bonus Control (10 seeds; 0/12 Fisher p<0.05)
     ax = axes[0, 0]
     abl = agg["gehc_ablations"]
+    supp_cells = agg.get("v2_1_supplement", {}).get("cells", {})
     variants = [
         ("gehc_full", "GEHC Full", "#EC4899"),
         ("gehc_no_hindsight", "− Hindsight", "#60A5FA"),
@@ -409,17 +421,22 @@ def plot_ablations_and_redteam(agg: dict[str, Any], out_dir: pathlib.Path) -> No
         ("gehc_no_empowerment", "− Emp. Gate", "#10B981"),
     ]
     abl_regs = ("action_triggered_tv", "persistive_noise")
+    has_cb = all(f"v21_control|{r}|constant_bonus" in supp_cells for r in abl_regs)
+    n_bars = len(variants) + (1 if has_cb else 0)
     x = np.arange(len(abl_regs))
-    w = 0.115
+    w = 0.82 / n_bars
     for k, (vk, vl, vc) in enumerate(variants):
         vals = [abl[r][vk]["solve_rate_greedy"]["rate"] * 100.0 for r in abl_regs]
-        ax.bar(x + (k - 3.0) * w, vals, width=w, label=vl, color=vc, alpha=0.92)
+        ax.bar(x + (k - (n_bars - 1) / 2.0) * w, vals, width=w, label=vl, color=vc, alpha=0.92)
+    if has_cb:
+        cb_vals = [supp_cells[f"v21_control|{r}|constant_bonus"]["solve_rate_greedy"]["rate"] * 100.0 for r in abl_regs]
+        ax.bar(x + ((n_bars - 1) / 2.0) * w, cb_vals, width=w, label="Const Bonus (r=1)", color="#94A3B8", hatch="//", edgecolor="#0F172A", alpha=0.92)
     ax.set_xticks(x)
     ax.set_xticklabels(["Action-Triggered TV", "Persistive AR(1) Noise"], fontsize=9.5)
-    ax.set_ylim(0, 112)
+    ax.set_ylim(0, 118)
     ax.set_ylabel("Greedy Solve Rate (%) ↑")
-    ax.set_title("(a) True GEHC Ablations: Removal vs. Raw-Error Substitution (10 Seeds)")
-    ax.legend(ncol=3, fontsize=7.6, loc="upper right")
+    ax.set_title("(a) Exploratory GEHC Ablations & Constant-Bonus Control (10 Seeds, n.s.)")
+    ax.legend(ncol=3, fontsize=7.3, loc="upper right")
     ax.grid(True, axis="y")
 
     # (b) Gamma-Progress Attentional Indifference Sweep (5 seeds)
@@ -456,21 +473,28 @@ def plot_ablations_and_redteam(agg: dict[str, Any], out_dir: pathlib.Path) -> No
     ax.legend(fontsize=8.3)
     ax.grid(True)
 
-    # (d) Multi-Cycle Non-Stationary Oscillator Sweep (>= 3 full 4-matrix cycles each!)
+    # (d) Multi-Cycle Non-Stationary Oscillator Sweep (32–1024, >= 3 full 4-matrix cycles each!)
     ax = axes[1, 1]
-    px = np.arange(len(OSCILLATOR_PERIODS))
+    avail_periods = [
+        p for p in OSCILLATOR_PERIODS
+        if f"probe_osc|period={p}|gamma_progress" in probes or f"v21_osc|period={p}|gamma_progress" in supp_cells
+    ]
+    px = np.arange(len(avail_periods))
     for m, col, mk in (("gamma_progress", "#06B6D4", "o"), ("gehc", "#EC4899", "^"), ("noveld_simhash", "#F59E0B", "s")):
-        sr_v = [probes[f"probe_osc|period={p}|{m}"]["solve_rate_greedy"]["rate"] * 100.0 for p in OSCILLATOR_PERIODS]
-        pi_v = [probes[f"probe_osc|period={p}|{m}"]["tail_p_interact_given_tv"]["iqm"] * 100.0 for p in OSCILLATOR_PERIODS]
+        sr_v, pi_v = [], []
+        for p in avail_periods:
+            cell = supp_cells.get(f"v21_osc|period={p}|{m}") or probes[f"probe_osc|period={p}|{m}"]
+            sr_v.append(cell["solve_rate_greedy"]["rate"] * 100.0)
+            pi_v.append(cell["tail_p_interact_given_tv"]["iqm"] * 100.0)
         ax.plot(px, sr_v, f"{mk}-", color=col, lw=2.3, ms=7, label=f"{METHOD_META[m][0]}: Solve % ↑")
         ax.plot(px, pi_v, f"{mk}--", color=col, lw=1.6, ms=5.5, alpha=0.8, label=f"{METHOD_META[m][0]}: P(int|osc) %")
     ax.set_xticks(px)
-    ax.set_xticklabels([f"{p}\n(≥3 cycles)" for p in OSCILLATOR_PERIODS])
-    ax.set_ylim(0, 108)
+    ax.set_xticklabels([f"{p}\n(≥3 cyc)" for p in avail_periods])
+    ax.set_ylim(0, 112)
     ax.set_xlabel("Oscillator Switching Period (Env Steps; Every Run ≥ 12×Period Steps)")
     ax.set_ylabel("Percentage (%)")
-    ax.set_title("(d) Multi-Cycle Oscillator Revisit Test (5 Seeds)")
-    ax.legend(fontsize=7.4, ncol=2, loc="lower left")
+    ax.set_title("(d) Multi-Cycle Oscillator Revisit Test: 32–1024 (5 Seeds)")
+    ax.legend(fontsize=7.3, ncol=2, loc="upper left")
     ax.grid(True)
 
     fig.suptitle(

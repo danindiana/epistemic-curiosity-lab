@@ -1,0 +1,85 @@
+{
+  "git": {
+    "git_sha": "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c",
+    "git_dirty": false,
+    "git_diff_hash": "clean"
+  },
+  "device": "cuda:0",
+  "seeds": 5,
+  "solved_greedy_count": 0,
+  "mean_tail_ba_raw": 1.4863707321030752,
+  "mean_tail_policy_entropy": 1.5025470522365398,
+  "geometry_1step_capacity": {
+    "room_a_center": {
+      "pos": [
+        3,
+        3
+      ],
+      "distinct_1step_next_cells": 5,
+      "max_1step_mi_nats": 1.6094379124341003
+    },
+    "doorway_a_to_b": {
+      "pos": [
+        3,
+        6
+      ],
+      "distinct_1step_next_cells": 3,
+      "max_1step_mi_nats": 1.0986122886681098
+    },
+    "corner_start": {
+      "pos": [
+        1,
+        1
+      ],
+      "distinct_1step_next_cells": 3,
+      "max_1step_mi_nats": 1.0986122886681098
+    }
+  },
+  "per_seed": [
+    {
+      "seed": 0,
+      "eval_greedy_success_rate": 0.0,
+      "eval_stoch_success_rate": 0.0,
+      "eval_fixed_horizon_coverage": 0.21937498450279236,
+      "total_full_goals": 0,
+      "tail_ba_raw_mean": 1.4946914230074202,
+      "tail_policy_entropy": 1.512691926477211
+    },
+    {
+      "seed": 1,
+      "eval_greedy_success_rate": 0.0,
+      "eval_stoch_success_rate": 0.0,
+      "eval_fixed_horizon_coverage": 0.2224999964237213,
+      "total_full_goals": 4,
+      "tail_ba_raw_mean": 1.4853489739554269,
+      "tail_policy_entropy": 1.5002069076789277
+    },
+    {
+      "seed": 2,
+      "eval_greedy_success_rate": 0.0,
+      "eval_stoch_success_rate": 0.0,
+      "eval_fixed_horizon_coverage": 0.21875,
+      "total_full_goals": 1,
+      "tail_ba_raw_mean": 1.4889037098203386,
+      "tail_policy_entropy": 1.5030574247773205
+    },
+    {
+      "seed": 3,
+      "eval_greedy_success_rate": 0.0,
+      "eval_stoch_success_rate": 0.0,
+      "eval_fixed_horizon_coverage": 0.20421874523162842,
+      "total_full_goals": 0,
+      "tail_ba_raw_mean": 1.4766834037644523,
+      "tail_policy_entropy": 1.4994378850928374
+    },
+    {
+      "seed": 4,
+      "eval_greedy_success_rate": 0.0,
+      "eval_stoch_success_rate": 0.0,
+      "eval_fixed_horizon_coverage": 0.20796874165534973,
+      "total_full_goals": 1,
+      "tail_ba_raw_mean": 1.4862261499677385,
+      "tail_policy_entropy": 1.4973411171564035
+    }
+  ]
+}

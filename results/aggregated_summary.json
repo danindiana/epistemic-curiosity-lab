@@ -102,6 +102,14 @@
           "ci_hi": 0.5,
           "n": 10
         },
+        "eval_stoch_success_rate": {
+          "iqm": 0.1640625,
+          "mean": 0.2984375,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.6640625,
+          "n": 10
+        },
         "eval_fixed_horizon_coverage": {
           "iqm": 0.31755206485589343,
           "mean": 0.3176562383770943,
@@ -150,6 +158,12 @@
           "ci_hi": 450561.0,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.5,
+          "km_median": 41344.0,
+          "cond_median_solvers": 20352.0
+        },
         "total_full_goals": {
           "iqm": 52.0,
           "mean": 1062.2,
@@ -169,6 +183,9 @@
         "trainable_params": 0,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "icm": {
@@ -188,6 +205,14 @@
           "ci_hi": 0.9433178485456247
         },
         "eval_greedy_success_rate": {
+          "iqm": 1.0,
+          "mean": 0.9,
+          "median": 1.0,
+          "ci_lo": 0.8333333333333334,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 1.0,
           "mean": 0.9,
           "median": 1.0,
@@ -243,6 +268,12 @@
           "ci_hi": 233200.53749999995,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 151680.0,
+          "cond_median_solvers": 151680.0
+        },
         "total_full_goals": {
           "iqm": 4909.0,
           "mean": 5334.4,
@@ -262,6 +293,9 @@
         "trainable_params": 62661,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "rnd": {
@@ -281,6 +315,14 @@
           "ci_hi": 0.9433178485456247
         },
         "eval_greedy_success_rate": {
+          "iqm": 1.0,
+          "mean": 0.8,
+          "median": 1.0,
+          "ci_lo": 0.5,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 1.0,
           "mean": 0.8,
           "median": 1.0,
@@ -336,6 +378,12 @@
           "ci_hi": 224385.925,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 23936.0,
+          "cond_median_solvers": 23936.0
+        },
         "total_full_goals": {
           "iqm": 4987.5,
           "mean": 5428.0,
@@ -355,6 +403,9 @@
         "trainable_params": 31040,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "noveld_simhash": {
@@ -374,6 +425,14 @@
           "ci_hi": 0.9821237869049271
         },
         "eval_greedy_success_rate": {
+          "iqm": 1.0,
+          "mean": 0.9,
+          "median": 1.0,
+          "ci_lo": 0.8333333333333334,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 1.0,
           "mean": 0.9,
           "median": 1.0,
@@ -429,6 +488,12 @@
           "ci_hi": 143960.69999999987,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 38912.0,
+          "cond_median_solvers": 38912.0
+        },
         "total_full_goals": {
           "iqm": 9514.333333333334,
           "mean": 9101.7,
@@ -448,6 +513,9 @@
         "trainable_params": 31040,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "noveld_oracle": {
@@ -467,6 +535,14 @@
           "ci_hi": 0.9821237869049271
         },
         "eval_greedy_success_rate": {
+          "iqm": 1.0,
+          "mean": 0.9,
+          "median": 1.0,
+          "ci_lo": 0.8333333333333334,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 1.0,
           "mean": 0.9,
           "median": 1.0,
@@ -522,6 +598,12 @@
           "ci_hi": 213330.66666666657,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 38656.0,
+          "cond_median_solvers": 39872.0
+        },
         "total_full_goals": {
           "iqm": 7378.5,
           "mean": 7205.9,
@@ -541,6 +623,9 @@
         "trainable_params": 31040,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "oracle_count": {
@@ -564,6 +649,14 @@
           "mean": 0.7,
           "median": 1.0,
           "ci_lo": 0.3333333333333333,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.8359375,
+          "mean": 0.7015625,
+          "median": 1.0,
+          "ci_lo": 0.3359375,
           "ci_hi": 1.0,
           "n": 10
         },
@@ -615,6 +708,12 @@
           "ci_hi": 155734.0333333332,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 38400.0,
+          "cond_median_solvers": 38400.0
+        },
         "total_full_goals": {
           "iqm": 6679.666666666667,
           "mean": 6679.2,
@@ -634,6 +733,9 @@
         "trainable_params": 0,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "ensemble_disagreement": {
@@ -657,6 +759,14 @@
           "mean": 1.0,
           "median": 1.0,
           "ci_lo": 1.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 1.0,
+          "mean": 0.996875,
+          "median": 1.0,
+          "ci_lo": 0.9947916666666666,
           "ci_hi": 1.0,
           "n": 10
         },
@@ -708,6 +818,12 @@
           "ci_hi": 136917.33333333334,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 40320.0,
+          "cond_median_solvers": 54592.0
+        },
         "total_full_goals": {
           "iqm": 8198.666666666666,
           "mean": 8272.1,
@@ -727,6 +843,9 @@
         "trainable_params": 150640,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gamma_progress": {
@@ -750,6 +869,14 @@
           "mean": 0.5,
           "median": 0.5,
           "ci_lo": 0.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.6666666666666666,
+          "mean": 0.6,
+          "median": 1.0,
+          "ci_lo": 0.16666666666666666,
           "ci_hi": 1.0,
           "n": 10
         },
@@ -801,6 +928,12 @@
           "ci_hi": 236957.65833333327,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 43904.0,
+          "cond_median_solvers": 43904.0
+        },
         "total_full_goals": {
           "iqm": 2792.5,
           "mean": 3605.4,
@@ -820,6 +953,9 @@
         "trainable_params": 30128,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "hindsight_bvae_proxy": {
@@ -843,6 +979,14 @@
           "mean": 0.9,
           "median": 1.0,
           "ci_lo": 0.8333333333333334,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 1.0,
+          "mean": 0.99375,
+          "median": 1.0,
+          "ci_lo": 0.9895833333333334,
           "ci_hi": 1.0,
           "n": 10
         },
@@ -894,6 +1038,12 @@
           "ci_hi": 212515.19999999992,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 89984.0,
+          "cond_median_solvers": 94400.0
+        },
         "total_full_goals": {
           "iqm": 8176.666666666667,
           "mean": 7793.0,
@@ -913,6 +1063,9 @@
         "trainable_params": 66384,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gehc": {
@@ -932,6 +1085,14 @@
           "ci_hi": 0.6873262302663417
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.5,
+          "mean": 0.5,
+          "median": 0.5,
+          "ci_lo": 0.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.5,
           "mean": 0.5,
           "median": 0.5,
@@ -987,6 +1148,12 @@
           "ci_hi": 83880.53333333322,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 40832.0,
+          "cond_median_solvers": 42176.0
+        },
         "total_full_goals": {
           "iqm": 2866.1666666666665,
           "mean": 4150.0,
@@ -1006,6 +1173,9 @@
         "trainable_params": 120410,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       }
     },
@@ -1032,6 +1202,14 @@
           "median": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.5,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.1640625,
+          "mean": 0.2984375,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.6614583333333334,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -1082,6 +1260,12 @@
           "ci_hi": 388246.1666666667,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.6,
+          "km_median": 42496.0,
+          "cond_median_solvers": 19648.0
+        },
         "total_full_goals": {
           "iqm": 74.66666666666667,
           "mean": 2503.2,
@@ -1101,6 +1285,9 @@
         "trainable_params": 0,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "icm": {
@@ -1120,6 +1307,14 @@
           "ci_hi": 0.8318196702937638
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.6666666666666666,
+          "mean": 0.6,
+          "median": 1.0,
+          "ci_lo": 0.16666666666666666,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.6666666666666666,
           "mean": 0.6,
           "median": 1.0,
@@ -1175,6 +1370,12 @@
           "ci_hi": 298453.5,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 167808.0,
+          "cond_median_solvers": 167808.0
+        },
         "total_full_goals": {
           "iqm": 3286.0,
           "mean": 3946.6,
@@ -1194,6 +1395,9 @@
         "trainable_params": 62661,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "rnd": {
@@ -1213,6 +1417,14 @@
           "ci_hi": 0.6032218525388546
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.16666666666666666,
+          "mean": 0.3,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.6666666666666666,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.16666666666666666,
           "mean": 0.3,
           "median": 0.0,
@@ -1268,6 +1480,12 @@
           "ci_hi": 381910.1666666667,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.6,
+          "km_median": 38656.0,
+          "cond_median_solvers": 24384.0
+        },
         "total_full_goals": {
           "iqm": 713.0,
           "mean": 2459.3,
@@ -1287,6 +1505,9 @@
         "trainable_params": 31040,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "noveld_simhash": {
@@ -1311,6 +1532,14 @@
           "median": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.16666666666666666,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.018229166666666668,
+          "mean": 0.121875,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.203125,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -1361,6 +1590,12 @@
           "ci_hi": 384000.8333333333,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.6,
+          "km_median": 49792.0,
+          "cond_median_solvers": 45632.0
+        },
         "total_full_goals": {
           "iqm": 1.5,
           "mean": 195.6,
@@ -1380,6 +1615,9 @@
         "trainable_params": 31040,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "noveld_oracle": {
@@ -1399,6 +1637,14 @@
           "ci_hi": 0.9433178485456247
         },
         "eval_greedy_success_rate": {
+          "iqm": 1.0,
+          "mean": 0.9,
+          "median": 1.0,
+          "ci_lo": 0.8333333333333334,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 1.0,
           "mean": 0.9,
           "median": 1.0,
@@ -1454,6 +1700,12 @@
           "ci_hi": 272192.00833333336,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 167040.0,
+          "cond_median_solvers": 165632.0
+        },
         "total_full_goals": {
           "iqm": 7517.666666666667,
           "mean": 7186.8,
@@ -1473,6 +1725,9 @@
         "trainable_params": 31040,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "oracle_count": {
@@ -1494,6 +1749,14 @@
         "eval_greedy_success_rate": {
           "iqm": 1.0,
           "mean": 0.8,
+          "median": 1.0,
+          "ci_lo": 0.5,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.9973958333333334,
+          "mean": 0.7984375,
           "median": 1.0,
           "ci_lo": 0.5,
           "ci_hi": 1.0,
@@ -1547,6 +1810,12 @@
           "ci_hi": 250070.36249999766,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.8,
+          "km_median": 38912.0,
+          "cond_median_solvers": 31360.0
+        },
         "total_full_goals": {
           "iqm": 8512.833333333334,
           "mean": 7778.0,
@@ -1566,6 +1835,9 @@
         "trainable_params": 0,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "ensemble_disagreement": {
@@ -1589,6 +1861,14 @@
           "mean": 0.6,
           "median": 1.0,
           "ci_lo": 0.16666666666666666,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.8229166666666666,
+          "mean": 0.721875,
+          "median": 0.984375,
+          "ci_lo": 0.426953125,
           "ci_hi": 1.0,
           "n": 10
         },
@@ -1640,6 +1920,12 @@
           "ci_hi": 347316.2666666666,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 24576.0,
+          "cond_median_solvers": 30976.0
+        },
         "total_full_goals": {
           "iqm": 2541.5,
           "mean": 3562.8,
@@ -1659,6 +1945,9 @@
         "trainable_params": 150640,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gamma_progress": {
@@ -1678,6 +1967,14 @@
           "ci_hi": 0.6032218525388546
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.16666666666666666,
+          "mean": 0.3,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.6666666666666666,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.16666666666666666,
           "mean": 0.3,
           "median": 0.0,
@@ -1733,6 +2030,12 @@
           "ci_hi": 247215.96249999764,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.8,
+          "km_median": 25472.0,
+          "cond_median_solvers": 25216.0
+        },
         "total_full_goals": {
           "iqm": 229.16666666666666,
           "mean": 1820.7,
@@ -1752,6 +2055,9 @@
         "trainable_params": 30128,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "hindsight_bvae_proxy": {
@@ -1776,6 +2082,14 @@
           "median": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.6666666666666666,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.3567708333333333,
+          "mean": 0.4140625,
+          "median": 0.2890625,
+          "ci_lo": 0.09082031250000001,
+          "ci_hi": 0.7447916666666666,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -1826,6 +2140,12 @@
           "ci_hi": 434070.73333333334,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.8,
+          "km_median": 345216.0,
+          "cond_median_solvers": 221952.0
+        },
         "total_full_goals": {
           "iqm": 310.0,
           "mean": 1693.0,
@@ -1845,6 +2165,9 @@
         "trainable_params": 66384,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gehc": {
@@ -1864,6 +2187,14 @@
           "ci_hi": 0.8318196702937638
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.6666666666666666,
+          "mean": 0.6,
+          "median": 1.0,
+          "ci_lo": 0.16666666666666666,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.6666666666666666,
           "mean": 0.6,
           "median": 1.0,
@@ -1919,6 +2250,12 @@
           "ci_hi": 316587.3333333333,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.7,
+          "km_median": 43392.0,
+          "cond_median_solvers": 42624.0
+        },
         "total_full_goals": {
           "iqm": 3409.6666666666665,
           "mean": 4155.6,
@@ -1938,6 +2275,9 @@
         "trainable_params": 120410,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       }
     },
@@ -1963,6 +2303,14 @@
           "mean": 0.6,
           "median": 1.0,
           "ci_lo": 0.16666666666666666,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.6692708333333334,
+          "mean": 0.6015625,
+          "median": 1.0,
+          "ci_lo": 0.16927083333333334,
           "ci_hi": 1.0,
           "n": 10
         },
@@ -2014,6 +2362,12 @@
           "ci_hi": 168990.19999999995,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 25088.0,
+          "cond_median_solvers": 25088.0
+        },
         "total_full_goals": {
           "iqm": 3589.3333333333335,
           "mean": 4460.0,
@@ -2033,6 +2387,9 @@
         "trainable_params": 0,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "icm": {
@@ -2052,6 +2409,14 @@
           "ci_hi": 0.9433178485456247
         },
         "eval_greedy_success_rate": {
+          "iqm": 1.0,
+          "mean": 0.8,
+          "median": 1.0,
+          "ci_lo": 0.5,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 1.0,
           "mean": 0.8,
           "median": 1.0,
@@ -2107,6 +2472,12 @@
           "ci_hi": 268651.1666666667,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.8,
+          "km_median": 67712.0,
+          "cond_median_solvers": 56192.0
+        },
         "total_full_goals": {
           "iqm": 4796.166666666667,
           "mean": 4704.5,
@@ -2126,6 +2497,9 @@
         "trainable_params": 62661,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "rnd": {
@@ -2145,6 +2519,14 @@
           "ci_hi": 0.7634069094874361
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.6666666666666666,
+          "mean": 0.6,
+          "median": 1.0,
+          "ci_lo": 0.16666666666666666,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.6666666666666666,
           "mean": 0.6,
           "median": 1.0,
@@ -2200,6 +2582,12 @@
           "ci_hi": 248704.5,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.8,
+          "km_median": 41216.0,
+          "cond_median_solvers": 38912.0
+        },
         "total_full_goals": {
           "iqm": 3308.1666666666665,
           "mean": 3819.0,
@@ -2219,6 +2607,9 @@
         "trainable_params": 31040,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "noveld_simhash": {
@@ -2243,6 +2634,14 @@
           "median": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0015625,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0026041666666666665,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -2293,6 +2692,12 @@
           "ci_hi": 392363.5,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.6,
+          "km_median": 49408.0,
+          "cond_median_solvers": 30208.0
+        },
         "total_full_goals": {
           "iqm": 1.5,
           "mean": 3.8,
@@ -2312,6 +2717,9 @@
         "trainable_params": 31040,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "noveld_oracle": {
@@ -2331,6 +2739,14 @@
           "ci_hi": 0.9999999999999999
         },
         "eval_greedy_success_rate": {
+          "iqm": 1.0,
+          "mean": 1.0,
+          "median": 1.0,
+          "ci_lo": 1.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 1.0,
           "mean": 1.0,
           "median": 1.0,
@@ -2386,6 +2802,12 @@
           "ci_hi": 92587.73333333334,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 41216.0,
+          "cond_median_solvers": 42880.0
+        },
         "total_full_goals": {
           "iqm": 9805.166666666666,
           "mean": 9849.0,
@@ -2405,6 +2827,9 @@
         "trainable_params": 31040,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "oracle_count": {
@@ -2424,6 +2849,14 @@
           "ci_hi": 0.9999999999999999
         },
         "eval_greedy_success_rate": {
+          "iqm": 1.0,
+          "mean": 1.0,
+          "median": 1.0,
+          "ci_lo": 1.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 1.0,
           "mean": 1.0,
           "median": 1.0,
@@ -2479,6 +2912,12 @@
           "ci_hi": 58891.73333333327,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 23296.0,
+          "cond_median_solvers": 23488.0
+        },
         "total_full_goals": {
           "iqm": 8726.333333333334,
           "mean": 8325.6,
@@ -2498,6 +2937,9 @@
         "trainable_params": 0,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "ensemble_disagreement": {
@@ -2521,6 +2963,14 @@
           "mean": 0.9265625,
           "median": 1.0,
           "ci_lo": 0.8776041666666666,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 1.0,
+          "mean": 0.9984375,
+          "median": 1.0,
+          "ci_lo": 0.9973958333333334,
           "ci_hi": 1.0,
           "n": 10
         },
@@ -2572,6 +3022,12 @@
           "ci_hi": 124086.39999999994,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 23680.0,
+          "cond_median_solvers": 49856.0
+        },
         "total_full_goals": {
           "iqm": 5606.0,
           "mean": 5605.6,
@@ -2591,6 +3047,9 @@
         "trainable_params": 150640,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gamma_progress": {
@@ -2614,6 +3073,14 @@
           "mean": 0.5,
           "median": 0.5,
           "ci_lo": 0.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.6770833333333334,
+          "mean": 0.60625,
+          "median": 0.9921875,
+          "ci_lo": 0.18489583333333334,
           "ci_hi": 1.0,
           "n": 10
         },
@@ -2665,6 +3132,12 @@
           "ci_hi": 176894.19583333321,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 48768.0,
+          "cond_median_solvers": 48768.0
+        },
         "total_full_goals": {
           "iqm": 3500.6666666666665,
           "mean": 3951.3,
@@ -2684,6 +3157,9 @@
         "trainable_params": 30128,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "hindsight_bvae_proxy": {
@@ -2708,6 +3184,14 @@
           "median": 0.0078125,
           "ci_lo": 0.0,
           "ci_hi": 0.5546875,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.4479166666666667,
+          "mean": 0.46875,
+          "median": 0.3359375,
+          "ci_lo": 0.005208333333333333,
+          "ci_hi": 0.9427083333333334,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -2758,6 +3242,12 @@
           "ci_hi": 291904.5,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.8,
+          "km_median": 24320.0,
+          "cond_median_solvers": 23104.0
+        },
         "total_full_goals": {
           "iqm": 110.83333333333333,
           "mean": 668.6,
@@ -2777,6 +3267,9 @@
         "trainable_params": 66384,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gehc": {
@@ -2796,6 +3289,14 @@
           "ci_hi": 0.4041500267952385
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.2,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.5,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.0,
           "mean": 0.2,
           "median": 0.0,
@@ -2851,6 +3352,12 @@
           "ci_hi": 133568.53333333333,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 42880.0,
+          "cond_median_solvers": 42944.0
+        },
         "total_full_goals": {
           "iqm": 21.0,
           "mean": 547.4,
@@ -2870,6 +3377,9 @@
         "trainable_params": 120410,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       }
     },
@@ -2891,6 +3401,14 @@
           "ci_hi": 0.6032218525388546
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.16666666666666666,
+          "mean": 0.3,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.6666666666666666,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.16666666666666666,
           "mean": 0.3,
           "median": 0.0,
@@ -2946,6 +3464,12 @@
           "ci_hi": 312662.0,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.7,
+          "km_median": 24064.0,
+          "cond_median_solvers": 20352.0
+        },
         "total_full_goals": {
           "iqm": 522.1666666666666,
           "mean": 2221.0,
@@ -2965,6 +3489,9 @@
         "trainable_params": 0,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "icm": {
@@ -2988,6 +3515,14 @@
           "mean": 0.8,
           "median": 1.0,
           "ci_lo": 0.5,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 1.0,
+          "mean": 0.9,
+          "median": 1.0,
+          "ci_lo": 0.8333333333333334,
           "ci_hi": 1.0,
           "n": 10
         },
@@ -3039,6 +3574,12 @@
           "ci_hi": 189175.9999999999,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 75648.0,
+          "cond_median_solvers": 75776.0
+        },
         "total_full_goals": {
           "iqm": 3784.5,
           "mean": 4511.2,
@@ -3058,6 +3599,9 @@
         "trainable_params": 62661,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "rnd": {
@@ -3081,6 +3625,14 @@
           "mean": 0.5,
           "median": 0.5,
           "ci_lo": 0.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.515625,
+          "mean": 0.509375,
+          "median": 0.546875,
+          "ci_lo": 0.015625,
           "ci_hi": 1.0,
           "n": 10
         },
@@ -3132,6 +3684,12 @@
           "ci_hi": 218842.29583333308,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 38656.0,
+          "cond_median_solvers": 38656.0
+        },
         "total_full_goals": {
           "iqm": 3089.0,
           "mean": 3941.9,
@@ -3151,6 +3709,9 @@
         "trainable_params": 31040,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "noveld_simhash": {
@@ -3170,6 +3731,14 @@
           "ci_hi": 0.6873262302663417
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.5,
+          "mean": 0.5,
+          "median": 0.5,
+          "ci_lo": 0.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.5,
           "mean": 0.5,
           "median": 0.5,
@@ -3225,6 +3794,12 @@
           "ci_hi": 331158.0,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.7,
+          "km_median": 37760.0,
+          "cond_median_solvers": 23936.0
+        },
         "total_full_goals": {
           "iqm": 1807.1666666666667,
           "mean": 3595.5,
@@ -3244,6 +3819,9 @@
         "trainable_params": 31040,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "noveld_oracle": {
@@ -3267,6 +3845,14 @@
           "mean": 0.9,
           "median": 1.0,
           "ci_lo": 0.8333333333333334,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 1.0,
+          "mean": 0.984375,
+          "median": 1.0,
+          "ci_lo": 0.9739583333333334,
           "ci_hi": 1.0,
           "n": 10
         },
@@ -3318,6 +3904,12 @@
           "ci_hi": 155612.79999999984,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 41728.0,
+          "cond_median_solvers": 43648.0
+        },
         "total_full_goals": {
           "iqm": 7442.166666666667,
           "mean": 7388.2,
@@ -3337,6 +3929,9 @@
         "trainable_params": 31040,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "oracle_count": {
@@ -3360,6 +3955,14 @@
           "mean": 0.7,
           "median": 1.0,
           "ci_lo": 0.3333333333333333,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.8359375,
+          "mean": 0.7015625,
+          "median": 1.0,
+          "ci_lo": 0.3359375,
           "ci_hi": 1.0,
           "n": 10
         },
@@ -3411,6 +4014,12 @@
           "ci_hi": 206421.5,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 42112.0,
+          "cond_median_solvers": 42112.0
+        },
         "total_full_goals": {
           "iqm": 4665.833333333333,
           "mean": 5182.2,
@@ -3430,6 +4039,9 @@
         "trainable_params": 0,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "ensemble_disagreement": {
@@ -3453,6 +4065,14 @@
           "mean": 0.5,
           "median": 0.5,
           "ci_lo": 0.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.8984375,
+          "mean": 0.753125,
+          "median": 1.0,
+          "ci_lo": 0.48652343750000004,
           "ci_hi": 1.0,
           "n": 10
         },
@@ -3504,6 +4124,12 @@
           "ci_hi": 310190.02916666644,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 90624.0,
+          "cond_median_solvers": 90624.0
+        },
         "total_full_goals": {
           "iqm": 2968.5,
           "mean": 3980.0,
@@ -3523,6 +4149,9 @@
         "trainable_params": 150640,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gamma_progress": {
@@ -3542,6 +4171,14 @@
           "ci_hi": 0.4041500267952385
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.1,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.16666666666666666,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.0,
           "mean": 0.1,
           "median": 0.0,
@@ -3597,6 +4234,12 @@
           "ci_hi": 341440.6666666667,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.7,
+          "km_median": 24320.0,
+          "cond_median_solvers": 23424.0
+        },
         "total_full_goals": {
           "iqm": 1.5,
           "mean": 643.5,
@@ -3616,6 +4259,9 @@
         "trainable_params": 30128,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "hindsight_bvae_proxy": {
@@ -3639,6 +4285,14 @@
           "mean": 0.5,
           "median": 0.5,
           "ci_lo": 0.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.5390625,
+          "mean": 0.5234375,
+          "median": 0.609375,
+          "ci_lo": 0.041666666666666664,
           "ci_hi": 1.0,
           "n": 10
         },
@@ -3690,6 +4344,12 @@
           "ci_hi": 297485.66666666657,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 25088.0,
+          "cond_median_solvers": 25088.0
+        },
         "total_full_goals": {
           "iqm": 816.6666666666666,
           "mean": 2493.1,
@@ -3709,6 +4369,9 @@
         "trainable_params": 66384,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gehc": {
@@ -3733,6 +4396,14 @@
           "median": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.8333333333333334,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.3255208333333333,
+          "mean": 0.3953125,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.8255208333333334,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -3783,6 +4454,12 @@
           "ci_hi": 355120.6624999988,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.7,
+          "km_median": 49792.0,
+          "cond_median_solvers": 24448.0
+        },
         "total_full_goals": {
           "iqm": 532.6666666666666,
           "mean": 1923.5,
@@ -3802,10 +4479,183 @@
         "trainable_params": 120410,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       }
     }
   },
+  "primary_fisher_contrasts": [
+    {
+      "group": "clean_sparse",
+      "method_a": "gehc",
+      "method_b": "gamma_progress",
+      "k_a": 5,
+      "n_a": 10,
+      "k_b": 5,
+      "n_b": 10,
+      "rate_a": 0.5,
+      "rate_b": 0.5,
+      "p_raw": 1.0,
+      "p_holm": 1.0,
+      "p_bh_fdr": 1.0
+    },
+    {
+      "group": "clean_sparse",
+      "method_a": "gehc",
+      "method_b": "ensemble_disagreement",
+      "k_a": 5,
+      "n_a": 10,
+      "k_b": 10,
+      "n_b": 10,
+      "rate_a": 0.5,
+      "rate_b": 1.0,
+      "p_raw": 0.032507739938080496,
+      "p_holm": 0.29256965944272445,
+      "p_bh_fdr": 0.09752321981424149
+    },
+    {
+      "group": "clean_sparse",
+      "method_a": "noveld_simhash",
+      "method_b": "noveld_oracle",
+      "k_a": 9,
+      "n_a": 10,
+      "k_b": 9,
+      "n_b": 10,
+      "rate_a": 0.9,
+      "rate_b": 0.9,
+      "p_raw": 1.0,
+      "p_holm": 1.0,
+      "p_bh_fdr": 1.0
+    },
+    {
+      "group": "action_triggered_tv",
+      "method_a": "gehc",
+      "method_b": "gamma_progress",
+      "k_a": 6,
+      "n_a": 10,
+      "k_b": 3,
+      "n_b": 10,
+      "rate_a": 0.6,
+      "rate_b": 0.3,
+      "p_raw": 0.3698499642772088,
+      "p_holm": 1.0,
+      "p_bh_fdr": 0.5547749464158132
+    },
+    {
+      "group": "action_triggered_tv",
+      "method_a": "gehc",
+      "method_b": "ensemble_disagreement",
+      "k_a": 6,
+      "n_a": 10,
+      "k_b": 6,
+      "n_b": 10,
+      "rate_a": 0.6,
+      "rate_b": 0.6,
+      "p_raw": 1.0,
+      "p_holm": 1.0,
+      "p_bh_fdr": 1.0
+    },
+    {
+      "group": "action_triggered_tv",
+      "method_a": "noveld_simhash",
+      "method_b": "noveld_oracle",
+      "k_a": 1,
+      "n_a": 10,
+      "k_b": 9,
+      "n_b": 10,
+      "rate_a": 0.1,
+      "rate_b": 0.9,
+      "p_raw": 0.001093333910671372,
+      "p_holm": 0.012026673017385092,
+      "p_bh_fdr": 0.0065600034640282325
+    },
+    {
+      "group": "persistive_noise",
+      "method_a": "gehc",
+      "method_b": "gamma_progress",
+      "k_a": 2,
+      "n_a": 10,
+      "k_b": 5,
+      "n_b": 10,
+      "rate_a": 0.2,
+      "rate_b": 0.5,
+      "p_raw": 0.34984520123839014,
+      "p_holm": 1.0,
+      "p_bh_fdr": 0.5547749464158132
+    },
+    {
+      "group": "persistive_noise",
+      "method_a": "gehc",
+      "method_b": "ensemble_disagreement",
+      "k_a": 2,
+      "n_a": 10,
+      "k_b": 9,
+      "n_b": 10,
+      "rate_a": 0.2,
+      "rate_b": 0.9,
+      "p_raw": 0.005477494641581328,
+      "p_holm": 0.054774946415813285,
+      "p_bh_fdr": 0.021909978566325313
+    },
+    {
+      "group": "persistive_noise",
+      "method_a": "noveld_simhash",
+      "method_b": "noveld_oracle",
+      "k_a": 0,
+      "n_a": 10,
+      "k_b": 10,
+      "n_b": 10,
+      "rate_a": 0.0,
+      "rate_b": 1.0,
+      "p_raw": 1.082508822446903e-05,
+      "p_holm": 0.00012990105869362836,
+      "p_bh_fdr": 0.00012990105869362836
+    },
+    {
+      "group": "deceptive_hindsight_siphon",
+      "method_a": "gehc",
+      "method_b": "gamma_progress",
+      "k_a": 4,
+      "n_a": 10,
+      "k_b": 1,
+      "n_b": 10,
+      "rate_a": 0.4,
+      "rate_b": 0.1,
+      "p_raw": 0.30340557275541796,
+      "p_holm": 1.0,
+      "p_bh_fdr": 0.5547749464158132
+    },
+    {
+      "group": "deceptive_hindsight_siphon",
+      "method_a": "gehc",
+      "method_b": "ensemble_disagreement",
+      "k_a": 4,
+      "n_a": 10,
+      "k_b": 5,
+      "n_b": 10,
+      "rate_a": 0.4,
+      "rate_b": 0.5,
+      "p_raw": 1.0,
+      "p_holm": 1.0,
+      "p_bh_fdr": 1.0
+    },
+    {
+      "group": "deceptive_hindsight_siphon",
+      "method_a": "noveld_simhash",
+      "method_b": "noveld_oracle",
+      "k_a": 5,
+      "n_a": 10,
+      "k_b": 9,
+      "n_b": 10,
+      "rate_a": 0.5,
+      "rate_b": 0.9,
+      "p_raw": 0.14086687306501547,
+      "p_holm": 1.0,
+      "p_bh_fdr": 0.3380804953560371
+    }
+  ],
   "pairwise_fisher_solve_rate": [
     {
       "regime": "clean_sparse",
@@ -5608,6 +6458,218 @@
       "p_bh_fdr": 1.0
     }
   ],
+  "mannwhitney_tv_capture": [
+    {
+      "regime": "action_triggered_tv",
+      "method_a": "gehc",
+      "method_b": "no_curiosity",
+      "mean_a": 0.04724717714875283,
+      "mean_b": 0.1850226911778046,
+      "p_raw": 0.03763531378731424,
+      "p_holm": 0.3387178240858281,
+      "p_bh_fdr": 0.05645297068097136
+    },
+    {
+      "regime": "action_triggered_tv",
+      "method_a": "gehc",
+      "method_b": "icm",
+      "mean_a": 0.04724717714875283,
+      "mean_b": 0.191790283017729,
+      "p_raw": 0.03763531378731424,
+      "p_holm": 0.3387178240858281,
+      "p_bh_fdr": 0.05645297068097136
+    },
+    {
+      "regime": "action_triggered_tv",
+      "method_a": "gehc",
+      "method_b": "rnd",
+      "mean_a": 0.04724717714875283,
+      "mean_b": 0.5600121527555831,
+      "p_raw": 0.00018267179110955002,
+      "p_holm": 0.0038361076133005506,
+      "p_bh_fdr": 0.0005480153733286501
+    },
+    {
+      "regime": "action_triggered_tv",
+      "method_a": "gehc",
+      "method_b": "noveld_simhash",
+      "mean_a": 0.04724717714875283,
+      "mean_b": 0.6800758645615725,
+      "p_raw": 0.00018267179110955002,
+      "p_holm": 0.0038361076133005506,
+      "p_bh_fdr": 0.0005480153733286501
+    },
+    {
+      "regime": "action_triggered_tv",
+      "method_a": "gehc",
+      "method_b": "ensemble_disagreement",
+      "mean_a": 0.04724717714875283,
+      "mean_b": 0.38077858741770576,
+      "p_raw": 0.00018267179110955002,
+      "p_holm": 0.0038361076133005506,
+      "p_bh_fdr": 0.0005480153733286501
+    },
+    {
+      "regime": "action_triggered_tv",
+      "method_a": "gehc",
+      "method_b": "gamma_progress",
+      "mean_a": 0.04724717714875283,
+      "mean_b": 0.14547663691395002,
+      "p_raw": 0.10410988966022681,
+      "p_holm": 0.5338380702108797,
+      "p_bh_fdr": 0.12860633428616253
+    },
+    {
+      "regime": "action_triggered_tv",
+      "method_a": "gehc",
+      "method_b": "hindsight_bvae_proxy",
+      "mean_a": 0.04724717714875283,
+      "mean_b": 0.4015814348352082,
+      "p_raw": 0.0028272720911168077,
+      "p_holm": 0.03958180927563531,
+      "p_bh_fdr": 0.006596968212605884
+    },
+    {
+      "regime": "persistive_noise",
+      "method_a": "gehc",
+      "method_b": "no_curiosity",
+      "mean_a": 0.07206342420291019,
+      "mean_b": 0.07870545156107887,
+      "p_raw": 1.0,
+      "p_holm": 1.0,
+      "p_bh_fdr": 1.0
+    },
+    {
+      "regime": "persistive_noise",
+      "method_a": "gehc",
+      "method_b": "icm",
+      "mean_a": 0.07206342420291019,
+      "mean_b": 0.021594699648689125,
+      "p_raw": 0.004586392080253494,
+      "p_holm": 0.05503670496304193,
+      "p_bh_fdr": 0.009631423368532337
+    },
+    {
+      "regime": "persistive_noise",
+      "method_a": "gehc",
+      "method_b": "rnd",
+      "mean_a": 0.07206342420291019,
+      "mean_b": 0.4220930096319237,
+      "p_raw": 0.3846730627355087,
+      "p_holm": 1.0,
+      "p_bh_fdr": 0.4487852398580935
+    },
+    {
+      "regime": "persistive_noise",
+      "method_a": "gehc",
+      "method_b": "noveld_simhash",
+      "mean_a": 0.07206342420291019,
+      "mean_b": 0.7772902392241828,
+      "p_raw": 0.00018267179110955002,
+      "p_holm": 0.0038361076133005506,
+      "p_bh_fdr": 0.0005480153733286501
+    },
+    {
+      "regime": "persistive_noise",
+      "method_a": "gehc",
+      "method_b": "ensemble_disagreement",
+      "mean_a": 0.07206342420291019,
+      "mean_b": 0.11941601017853917,
+      "p_raw": 0.7913367801006604,
+      "p_holm": 1.0,
+      "p_bh_fdr": 0.8309036191056934
+    },
+    {
+      "regime": "persistive_noise",
+      "method_a": "gehc",
+      "method_b": "gamma_progress",
+      "mean_a": 0.07206342420291019,
+      "mean_b": 0.10846302808154178,
+      "p_raw": 0.7337299956962472,
+      "p_holm": 1.0,
+      "p_bh_fdr": 0.8109647320853258
+    },
+    {
+      "regime": "persistive_noise",
+      "method_a": "gehc",
+      "method_b": "hindsight_bvae_proxy",
+      "mean_a": 0.07206342420291019,
+      "mean_b": 0.513077138560167,
+      "p_raw": 0.00018267179110955002,
+      "p_holm": 0.0038361076133005506,
+      "p_bh_fdr": 0.0005480153733286501
+    },
+    {
+      "regime": "deceptive_hindsight_siphon",
+      "method_a": "gehc",
+      "method_b": "no_curiosity",
+      "mean_a": 0.023216115834103053,
+      "mean_b": 0.12326331384540848,
+      "p_raw": 0.06402210128302689,
+      "p_holm": 0.44815470898118825,
+      "p_bh_fdr": 0.08963094179623764
+    },
+    {
+      "regime": "deceptive_hindsight_siphon",
+      "method_a": "gehc",
+      "method_b": "icm",
+      "mean_a": 0.023216115834103053,
+      "mean_b": 0.20947802392944884,
+      "p_raw": 0.0211339281291611,
+      "p_holm": 0.23247320942077213,
+      "p_bh_fdr": 0.04034659006476211
+    },
+    {
+      "regime": "deceptive_hindsight_siphon",
+      "method_a": "gehc",
+      "method_b": "rnd",
+      "mean_a": 0.023216115834103053,
+      "mean_b": 0.2876002132822115,
+      "p_raw": 0.08897301170181328,
+      "p_holm": 0.5338380702108797,
+      "p_bh_fdr": 0.11677707785862992
+    },
+    {
+      "regime": "deceptive_hindsight_siphon",
+      "method_a": "gehc",
+      "method_b": "noveld_simhash",
+      "mean_a": 0.023216115834103053,
+      "mean_b": 0.40452214832676514,
+      "p_raw": 0.00018267179110955002,
+      "p_holm": 0.0038361076133005506,
+      "p_bh_fdr": 0.0005480153733286501
+    },
+    {
+      "regime": "deceptive_hindsight_siphon",
+      "method_a": "gehc",
+      "method_b": "ensemble_disagreement",
+      "mean_a": 0.023216115834103053,
+      "mean_b": 0.37437252985315383,
+      "p_raw": 0.00018267179110955002,
+      "p_holm": 0.0038361076133005506,
+      "p_bh_fdr": 0.0005480153733286501
+    },
+    {
+      "regime": "deceptive_hindsight_siphon",
+      "method_a": "gehc",
+      "method_b": "gamma_progress",
+      "mean_a": 0.023216115834103053,
+      "mean_b": 0.1270575631088458,
+      "p_raw": 0.025748080821108063,
+      "p_holm": 0.25748080821108066,
+      "p_bh_fdr": 0.045059141436939114
+    },
+    {
+      "regime": "deceptive_hindsight_siphon",
+      "method_a": "gehc",
+      "method_b": "hindsight_bvae_proxy",
+      "mean_a": 0.023216115834103053,
+      "mean_b": 0.3709994791593175,
+      "p_raw": 0.0028272720911168077,
+      "p_holm": 0.03958180927563531,
+      "p_bh_fdr": 0.006596968212605884
+    }
+  ],
   "reward_free": {
     "action_triggered_tv": {
       "no_curiosity": {
@@ -5632,6 +6694,14 @@
           "median": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.005208333333333333,
+          "mean": 0.00625,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.013020833333333334,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -5682,6 +6752,12 @@
           "ci_hi": 118742.9333333331,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 48384.0,
+          "cond_median_solvers": 49472.0
+        },
         "total_full_goals": {
           "iqm": 8.166666666666666,
           "mean": 8.1,
@@ -5701,6 +6777,9 @@
         "trainable_params": 0,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "icm": {
@@ -5725,6 +6804,14 @@
           "median": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0078125,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.013020833333333334,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -5775,6 +6862,12 @@
           "ci_hi": 279061.86666666664,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 146176.0,
+          "cond_median_solvers": 146176.0
+        },
         "total_full_goals": {
           "iqm": 10.666666666666666,
           "mean": 13.1,
@@ -5794,6 +6887,9 @@
         "trainable_params": 62661,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "rnd": {
@@ -5818,6 +6914,14 @@
           "median": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.075,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.125,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -5868,6 +6972,12 @@
           "ci_hi": 450561.0,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.5,
+          "km_median": 322688.0,
+          "cond_median_solvers": 146560.0
+        },
         "total_full_goals": {
           "iqm": 5.333333333333333,
           "mean": 27.6,
@@ -5887,6 +6997,9 @@
         "trainable_params": 31040,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "noveld_simhash": {
@@ -5911,6 +7024,14 @@
           "median": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.003125,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0078125,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -5961,6 +7082,12 @@
           "ci_hi": 425259.5,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.6,
+          "km_median": 275200.0,
+          "cond_median_solvers": 23360.0
+        },
         "total_full_goals": {
           "iqm": 10.0,
           "mean": 27.7,
@@ -5980,6 +7107,9 @@
         "trainable_params": 31040,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "noveld_oracle": {
@@ -6004,6 +7134,14 @@
           "median": 0.0078125,
           "ci_lo": 0.0,
           "ci_hi": 0.765625,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.875,
+          "mean": 0.75625,
+          "median": 0.953125,
+          "ci_lo": 0.5260416666666666,
+          "ci_hi": 0.9947916666666666,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -6054,6 +7192,12 @@
           "ci_hi": 91610.66666666663,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 49152.0,
+          "cond_median_solvers": 57728.0
+        },
         "total_full_goals": {
           "iqm": 2927.3333333333335,
           "mean": 3236.7,
@@ -6073,6 +7217,9 @@
         "trainable_params": 31040,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "oracle_count": {
@@ -6092,6 +7239,14 @@
           "ci_hi": 0.9999999999999999
         },
         "eval_greedy_success_rate": {
+          "iqm": 1.0,
+          "mean": 1.0,
+          "median": 1.0,
+          "ci_lo": 1.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 1.0,
           "mean": 1.0,
           "median": 1.0,
@@ -6147,6 +7302,12 @@
           "ci_hi": 97813.33333333333,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 42240.0,
+          "cond_median_solvers": 53760.0
+        },
         "total_full_goals": {
           "iqm": 7977.333333333333,
           "mean": 7491.3,
@@ -6166,6 +7327,9 @@
         "trainable_params": 0,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "ensemble_disagreement": {
@@ -6190,6 +7354,14 @@
           "median": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.005208333333333333,
+          "mean": 0.009375,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.020833333333333332,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -6240,6 +7412,12 @@
           "ci_hi": 168145.06666666645,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 42624.0,
+          "cond_median_solvers": 58560.0
+        },
         "total_full_goals": {
           "iqm": 35.0,
           "mean": 46.2,
@@ -6259,6 +7437,9 @@
         "trainable_params": 150640,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gamma_progress": {
@@ -6278,6 +7459,14 @@
           "ci_hi": 0.2775327998628892
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.0,
           "mean": 0.0,
           "median": 0.0,
@@ -6333,6 +7522,12 @@
           "ci_hi": 186323.52499999944,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 23168.0,
+          "cond_median_solvers": 23168.0
+        },
         "total_full_goals": {
           "iqm": 2.3333333333333335,
           "mean": 6.9,
@@ -6352,6 +7547,9 @@
         "trainable_params": 30128,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "hindsight_bvae_proxy": {
@@ -6376,6 +7574,14 @@
           "median": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0125,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.020833333333333332,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -6426,6 +7632,12 @@
           "ci_hi": 409046.0,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.7,
+          "km_median": 302080.0,
+          "cond_median_solvers": 94080.0
+        },
         "total_full_goals": {
           "iqm": 7.833333333333333,
           "mean": 21.3,
@@ -6445,6 +7657,9 @@
         "trainable_params": 66384,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gehc": {
@@ -6469,6 +7684,14 @@
           "median": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0015625,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0026041666666666665,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -6519,6 +7742,12 @@
           "ci_hi": 343638.0,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.7,
+          "km_median": 45312.0,
+          "cond_median_solvers": 36352.0
+        },
         "total_full_goals": {
           "iqm": 5.666666666666667,
           "mean": 7.3,
@@ -6538,6 +7767,9 @@
         "trainable_params": 120410,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       }
     },
@@ -6564,6 +7796,14 @@
           "median": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.0026041666666666665,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.005208333333333333,
+          "mean": 0.00625,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.013020833333333334,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -6614,6 +7854,12 @@
           "ci_hi": 124978.13333333317,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 25088.0,
+          "cond_median_solvers": 36736.0
+        },
         "total_full_goals": {
           "iqm": 8.5,
           "mean": 8.1,
@@ -6633,6 +7879,9 @@
         "trainable_params": 0,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "icm": {
@@ -6657,6 +7906,14 @@
           "median": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.0026041666666666665,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0109375,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0234375,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -6707,6 +7964,12 @@
           "ci_hi": 182378.66666666666,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 73216.0,
+          "cond_median_solvers": 85376.0
+        },
         "total_full_goals": {
           "iqm": 7.833333333333333,
           "mean": 11.8,
@@ -6726,6 +7989,9 @@
         "trainable_params": 62661,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "rnd": {
@@ -6745,6 +8011,14 @@
           "ci_hi": 0.2775327998628892
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.0,
           "mean": 0.0,
           "median": 0.0,
@@ -6800,6 +8074,12 @@
           "ci_hi": 238047.96666666475,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.8,
+          "km_median": 23296.0,
+          "cond_median_solvers": 22976.0
+        },
         "total_full_goals": {
           "iqm": 1.6666666666666667,
           "mean": 2.9,
@@ -6819,6 +8099,9 @@
         "trainable_params": 31040,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "noveld_simhash": {
@@ -6838,6 +8121,14 @@
           "ci_hi": 0.2775327998628892
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.0,
           "mean": 0.0,
           "median": 0.0,
@@ -6893,6 +8184,12 @@
           "ci_hi": 208388.79999999984,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 24192.0,
+          "cond_median_solvers": 24192.0
+        },
         "total_full_goals": {
           "iqm": 1.8333333333333333,
           "mean": 2.0,
@@ -6912,6 +8209,9 @@
         "trainable_params": 31040,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "noveld_oracle": {
@@ -6931,6 +8231,14 @@
           "ci_hi": 0.9999999999999999
         },
         "eval_greedy_success_rate": {
+          "iqm": 1.0,
+          "mean": 1.0,
+          "median": 1.0,
+          "ci_lo": 1.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 1.0,
           "mean": 1.0,
           "median": 1.0,
@@ -6986,6 +8294,12 @@
           "ci_hi": 55749.33333333331,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 39040.0,
+          "cond_median_solvers": 42240.0
+        },
         "total_full_goals": {
           "iqm": 8071.5,
           "mean": 8049.4,
@@ -7005,6 +8319,9 @@
         "trainable_params": 31040,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "oracle_count": {
@@ -7024,6 +8341,14 @@
           "ci_hi": 0.9999999999999999
         },
         "eval_greedy_success_rate": {
+          "iqm": 1.0,
+          "mean": 1.0,
+          "median": 1.0,
+          "ci_lo": 1.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 1.0,
           "mean": 1.0,
           "median": 1.0,
@@ -7079,6 +8404,12 @@
           "ci_hi": 55425.06666666666,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 25472.0,
+          "cond_median_solvers": 33280.0
+        },
         "total_full_goals": {
           "iqm": 7074.5,
           "mean": 7021.3,
@@ -7098,6 +8429,9 @@
         "trainable_params": 0,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "ensemble_disagreement": {
@@ -7122,6 +8456,14 @@
           "median": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.0026041666666666665,
+          "mean": 0.009375,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.015625,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -7172,6 +8514,12 @@
           "ci_hi": 84033.06666666667,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 66432.0,
+          "cond_median_solvers": 69376.0
+        },
         "total_full_goals": {
           "iqm": 41.166666666666664,
           "mean": 42.9,
@@ -7191,6 +8539,9 @@
         "trainable_params": 150640,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gamma_progress": {
@@ -7215,6 +8566,14 @@
           "median": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0015625,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0026041666666666665,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -7265,6 +8624,12 @@
           "ci_hi": 76804.26666666665,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 24192.0,
+          "cond_median_solvers": 24832.0
+        },
         "total_full_goals": {
           "iqm": 6.166666666666667,
           "mean": 13.7,
@@ -7284,6 +8649,9 @@
         "trainable_params": 30128,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "hindsight_bvae_proxy": {
@@ -7308,6 +8676,14 @@
           "median": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.0234375,
+          "mean": 0.034375,
+          "median": 0.015625,
+          "ci_lo": 0.005208333333333333,
+          "ci_hi": 0.06510416666666667,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -7358,6 +8734,12 @@
           "ci_hi": 70186.66666666667,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 40704.0,
+          "cond_median_solvers": 42048.0
+        },
         "total_full_goals": {
           "iqm": 10.0,
           "mean": 11.1,
@@ -7377,6 +8759,9 @@
         "trainable_params": 66384,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gehc": {
@@ -7396,6 +8781,14 @@
           "ci_hi": 0.2775327998628892
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.0,
           "mean": 0.0,
           "median": 0.0,
@@ -7451,6 +8844,12 @@
           "ci_hi": 273676.07083333307,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.8,
+          "km_median": 46976.0,
+          "cond_median_solvers": 43968.0
+        },
         "total_full_goals": {
           "iqm": 4.5,
           "mean": 12.6,
@@ -7470,6 +8869,9 @@
         "trainable_params": 120410,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       }
     }
@@ -7493,6 +8895,14 @@
           "ci_hi": 0.8318196702937638
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.6666666666666666,
+          "mean": 0.6,
+          "median": 1.0,
+          "ci_lo": 0.16666666666666666,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.6666666666666666,
           "mean": 0.6,
           "median": 1.0,
@@ -7548,6 +8958,12 @@
           "ci_hi": 315712.6666666667,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.7,
+          "km_median": 43392.0,
+          "cond_median_solvers": 42624.0
+        },
         "total_full_goals": {
           "iqm": 3409.6666666666665,
           "mean": 4155.6,
@@ -7567,6 +8983,9 @@
         "trainable_params": 120410,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gehc_no_hindsight": {
@@ -7591,6 +9010,14 @@
           "median": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.5,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.15625,
+          "mean": 0.29375,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.6510416666666666,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -7641,6 +9068,12 @@
           "ci_hi": 391083.1666666667,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.7,
+          "km_median": 111872.0,
+          "cond_median_solvers": 34688.0
+        },
         "total_full_goals": {
           "iqm": 34.666666666666664,
           "mean": 2051.4,
@@ -7660,6 +9093,9 @@
         "trainable_params": 118362,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gehc_no_gamma_true_removal": {
@@ -7679,6 +9115,14 @@
           "ci_hi": 0.6032218525388546
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.16666666666666666,
+          "mean": 0.3,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.6666666666666666,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.16666666666666666,
           "mean": 0.3,
           "median": 0.0,
@@ -7734,6 +9178,12 @@
           "ci_hi": 450561.0,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.5,
+          "km_median": 177152.0,
+          "cond_median_solvers": 23040.0
+        },
         "total_full_goals": {
           "iqm": 483.0,
           "mean": 1907.7,
@@ -7753,6 +9203,9 @@
         "trainable_params": 120410,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gehc_progress_to_raw_error": {
@@ -7772,6 +9225,14 @@
           "ci_hi": 0.4041500267952385
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.1,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.16666666666666666,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.0,
           "mean": 0.1,
           "median": 0.0,
@@ -7827,6 +9288,12 @@
           "ci_hi": 265409.56666666653,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.8,
+          "km_median": 75136.0,
+          "cond_median_solvers": 69184.0
+        },
         "total_full_goals": {
           "iqm": 2.1666666666666665,
           "mean": 500.3,
@@ -7846,6 +9313,9 @@
         "trainable_params": 120410,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gehc_no_dual_shadow": {
@@ -7865,6 +9335,14 @@
           "ci_hi": 0.7634069094874361
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.5,
+          "mean": 0.5,
+          "median": 0.5,
+          "ci_lo": 0.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.5,
           "mean": 0.5,
           "median": 0.5,
@@ -7920,6 +9398,12 @@
           "ci_hi": 324992.5,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.7,
+          "km_median": 43392.0,
+          "cond_median_solvers": 42624.0
+        },
         "total_full_goals": {
           "iqm": 2955.8333333333335,
           "mean": 3879.6,
@@ -7939,6 +9423,9 @@
         "trainable_params": 120410,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gehc_no_geodesic": {
@@ -7958,6 +9445,14 @@
           "ci_hi": 0.6873262302663417
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.3333333333333333,
+          "mean": 0.4,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.8333333333333334,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.3333333333333333,
           "mean": 0.4,
           "median": 0.0,
@@ -8013,6 +9508,12 @@
           "ci_hi": 331286.0,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.7,
+          "km_median": 48640.0,
+          "cond_median_solvers": 43392.0
+        },
         "total_full_goals": {
           "iqm": 2810.8333333333335,
           "mean": 3838.6,
@@ -8032,6 +9533,9 @@
         "trainable_params": 120410,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gehc_no_empowerment": {
@@ -8056,6 +9560,14 @@
           "median": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.8333333333333334,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.3671875,
+          "mean": 0.4203125,
+          "median": 0.1015625,
+          "ci_lo": 0.0,
+          "ci_hi": 0.8671875,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -8106,6 +9618,12 @@
           "ci_hi": 314322.9999999999,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.8,
+          "km_median": 44160.0,
+          "cond_median_solvers": 43392.0
+        },
         "total_full_goals": {
           "iqm": 1515.1666666666667,
           "mean": 2688.9,
@@ -8125,6 +9643,9 @@
         "trainable_params": 120410,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       }
     },
@@ -8146,6 +9667,14 @@
           "ci_hi": 0.4041500267952385
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.2,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.5,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.0,
           "mean": 0.2,
           "median": 0.0,
@@ -8201,6 +9730,12 @@
           "ci_hi": 133568.53333333333,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 42880.0,
+          "cond_median_solvers": 42944.0
+        },
         "total_full_goals": {
           "iqm": 21.0,
           "mean": 547.4,
@@ -8220,6 +9755,9 @@
         "trainable_params": 120410,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gehc_no_hindsight": {
@@ -8239,6 +9777,14 @@
           "ci_hi": 0.8318196702937638
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.8333333333333334,
+          "mean": 0.7,
+          "median": 1.0,
+          "ci_lo": 0.3333333333333333,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.8333333333333334,
           "mean": 0.7,
           "median": 1.0,
@@ -8294,6 +9840,12 @@
           "ci_hi": 155149.86666666658,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 34688.0,
+          "cond_median_solvers": 35776.0
+        },
         "total_full_goals": {
           "iqm": 2416.3333333333335,
           "mean": 3461.7,
@@ -8313,6 +9865,9 @@
         "trainable_params": 118362,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gehc_no_gamma_true_removal": {
@@ -8336,6 +9891,14 @@
           "mean": 0.6515625,
           "median": 1.0,
           "ci_lo": 0.2526041666666667,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.8411458333333334,
+          "mean": 0.7046875,
+          "median": 1.0,
+          "ci_lo": 0.3411458333333333,
           "ci_hi": 1.0,
           "n": 10
         },
@@ -8387,6 +9950,12 @@
           "ci_hi": 203650.8333333333,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 42624.0,
+          "cond_median_solvers": 42624.0
+        },
         "total_full_goals": {
           "iqm": 2437.3333333333335,
           "mean": 2742.1,
@@ -8406,6 +9975,9 @@
         "trainable_params": 120410,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gehc_progress_to_raw_error": {
@@ -8425,6 +9997,14 @@
           "ci_hi": 0.2775327998628892
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.0,
           "mean": 0.0,
           "median": 0.0,
@@ -8480,6 +10060,12 @@
           "ci_hi": 450561.0,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.5,
+          "km_median": 45056.0,
+          "cond_median_solvers": 24704.0
+        },
         "total_full_goals": {
           "iqm": 0.8333333333333334,
           "mean": 25.0,
@@ -8499,6 +10085,9 @@
         "trainable_params": 120410,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gehc_no_dual_shadow": {
@@ -8523,6 +10112,14 @@
           "median": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.5885416666666666,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.3333333333333333,
+          "mean": 0.4,
+          "median": 0.0078125,
+          "ci_lo": 0.0,
+          "ci_hi": 0.8333333333333334,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -8573,6 +10170,12 @@
           "ci_hi": 111877.33333333295,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 42880.0,
+          "cond_median_solvers": 42944.0
+        },
         "total_full_goals": {
           "iqm": 91.33333333333333,
           "mean": 663.9,
@@ -8592,6 +10195,9 @@
         "trainable_params": 120410,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gehc_no_geodesic": {
@@ -8611,6 +10217,14 @@
           "ci_hi": 0.7634069094874361
         },
         "eval_greedy_success_rate": {
+          "iqm": 0.5,
+          "mean": 0.5,
+          "median": 0.5,
+          "ci_lo": 0.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
           "iqm": 0.5,
           "mean": 0.5,
           "median": 0.5,
@@ -8666,6 +10280,12 @@
           "ci_hi": 139254.93333333326,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 1.0,
+          "km_median": 42880.0,
+          "cond_median_solvers": 44608.0
+        },
         "total_full_goals": {
           "iqm": 2739.0,
           "mean": 3358.8,
@@ -8685,6 +10305,9 @@
         "trainable_params": 120410,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       },
       "gehc_no_empowerment": {
@@ -8709,6 +10332,14 @@
           "median": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.5,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.16666666666666666,
+          "mean": 0.3,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.6666666666666666,
           "n": 10
         },
         "eval_fixed_horizon_coverage": {
@@ -8759,6 +10390,12 @@
           "ci_hi": 137526.03333333327,
           "n": 10
         },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 42880.0,
+          "cond_median_solvers": 42880.0
+        },
         "total_full_goals": {
           "iqm": 33.833333333333336,
           "mean": 924.1,
@@ -8778,10 +10415,183 @@
         "trainable_params": 120410,
         "devices": [
           "cuda:0"
+        ],
+        "git_shas": [
+          "4c1c4b115541a5f201c4d98715beeac8761db0d3"
         ]
       }
     }
   },
+  "ablation_fisher_tests": [
+    {
+      "group": "action_triggered_tv",
+      "method_a": "gehc_full",
+      "method_b": "gehc_no_hindsight",
+      "k_a": 6,
+      "n_a": 10,
+      "k_b": 2,
+      "n_b": 10,
+      "rate_a": 0.6,
+      "rate_b": 0.2,
+      "p_raw": 0.16980233388902116,
+      "p_holm": 1.0,
+      "p_bh_fdr": 0.5094070016670635
+    },
+    {
+      "group": "action_triggered_tv",
+      "method_a": "gehc_full",
+      "method_b": "gehc_no_gamma_true_removal",
+      "k_a": 6,
+      "n_a": 10,
+      "k_b": 3,
+      "n_b": 10,
+      "rate_a": 0.6,
+      "rate_b": 0.3,
+      "p_raw": 0.3698499642772088,
+      "p_holm": 1.0,
+      "p_bh_fdr": 0.7396999285544176
+    },
+    {
+      "group": "action_triggered_tv",
+      "method_a": "gehc_full",
+      "method_b": "gehc_progress_to_raw_error",
+      "k_a": 6,
+      "n_a": 10,
+      "k_b": 1,
+      "n_b": 10,
+      "rate_a": 0.6,
+      "rate_b": 0.1,
+      "p_raw": 0.057275541795665644,
+      "p_holm": 0.6873065015479878,
+      "p_bh_fdr": 0.27911407477970945
+    },
+    {
+      "group": "action_triggered_tv",
+      "method_a": "gehc_full",
+      "method_b": "gehc_no_dual_shadow",
+      "k_a": 6,
+      "n_a": 10,
+      "k_b": 5,
+      "n_b": 10,
+      "rate_a": 0.6,
+      "rate_b": 0.5,
+      "p_raw": 1.0,
+      "p_holm": 1.0,
+      "p_bh_fdr": 1.0
+    },
+    {
+      "group": "action_triggered_tv",
+      "method_a": "gehc_full",
+      "method_b": "gehc_no_geodesic",
+      "k_a": 6,
+      "n_a": 10,
+      "k_b": 4,
+      "n_b": 10,
+      "rate_a": 0.6,
+      "rate_b": 0.4,
+      "p_raw": 0.6562817986966593,
+      "p_holm": 1.0,
+      "p_bh_fdr": 0.8750423982622123
+    },
+    {
+      "group": "action_triggered_tv",
+      "method_a": "gehc_full",
+      "method_b": "gehc_no_empowerment",
+      "k_a": 6,
+      "n_a": 10,
+      "k_b": 4,
+      "n_b": 10,
+      "rate_a": 0.6,
+      "rate_b": 0.4,
+      "p_raw": 0.6562817986966593,
+      "p_holm": 1.0,
+      "p_bh_fdr": 0.8750423982622123
+    },
+    {
+      "group": "persistive_noise",
+      "method_a": "gehc_full",
+      "method_b": "gehc_no_hindsight",
+      "k_a": 2,
+      "n_a": 10,
+      "k_b": 7,
+      "n_b": 10,
+      "rate_a": 0.2,
+      "rate_b": 0.7,
+      "p_raw": 0.06977851869492736,
+      "p_holm": 0.767563705644201,
+      "p_bh_fdr": 0.27911407477970945
+    },
+    {
+      "group": "persistive_noise",
+      "method_a": "gehc_full",
+      "method_b": "gehc_no_gamma_true_removal",
+      "k_a": 2,
+      "n_a": 10,
+      "k_b": 7,
+      "n_b": 10,
+      "rate_a": 0.2,
+      "rate_b": 0.7,
+      "p_raw": 0.06977851869492736,
+      "p_holm": 0.767563705644201,
+      "p_bh_fdr": 0.27911407477970945
+    },
+    {
+      "group": "persistive_noise",
+      "method_a": "gehc_full",
+      "method_b": "gehc_progress_to_raw_error",
+      "k_a": 2,
+      "n_a": 10,
+      "k_b": 0,
+      "n_b": 10,
+      "rate_a": 0.2,
+      "rate_b": 0.0,
+      "p_raw": 0.4736842105263158,
+      "p_holm": 1.0,
+      "p_bh_fdr": 0.8120300751879699
+    },
+    {
+      "group": "persistive_noise",
+      "method_a": "gehc_full",
+      "method_b": "gehc_no_dual_shadow",
+      "k_a": 2,
+      "n_a": 10,
+      "k_b": 3,
+      "n_b": 10,
+      "rate_a": 0.2,
+      "rate_b": 0.3,
+      "p_raw": 1.0,
+      "p_holm": 1.0,
+      "p_bh_fdr": 1.0
+    },
+    {
+      "group": "persistive_noise",
+      "method_a": "gehc_full",
+      "method_b": "gehc_no_geodesic",
+      "k_a": 2,
+      "n_a": 10,
+      "k_b": 5,
+      "n_b": 10,
+      "rate_a": 0.2,
+      "rate_b": 0.5,
+      "p_raw": 0.34984520123839014,
+      "p_holm": 1.0,
+      "p_bh_fdr": 0.7396999285544176
+    },
+    {
+      "group": "persistive_noise",
+      "method_a": "gehc_full",
+      "method_b": "gehc_no_empowerment",
+      "k_a": 2,
+      "n_a": 10,
+      "k_b": 2,
+      "n_b": 10,
+      "rate_a": 0.2,
+      "rate_b": 0.2,
+      "p_raw": 1.0,
+      "p_holm": 1.0,
+      "p_bh_fdr": 1.0
+    }
+  ],
   "probes": {
     "probe_beta|beta=0.001": {
       "n": 5,
@@ -8800,6 +10610,14 @@
         "ci_hi": 0.6244653702374747
       },
       "eval_greedy_success_rate": {
+        "iqm": 0.6666666666666666,
+        "mean": 0.6,
+        "median": 1.0,
+        "ci_lo": 0.0,
+        "ci_hi": 1.0,
+        "n": 5
+      },
+      "eval_stoch_success_rate": {
         "iqm": 0.6666666666666666,
         "mean": 0.6,
         "median": 1.0,
@@ -8855,6 +10673,12 @@
         "ci_hi": 434816.6666666667,
         "n": 5
       },
+      "steps_to_first_solve_km": {
+        "n": 5,
+        "solved_fraction": 0.8,
+        "km_median": 322048.0,
+        "cond_median_solvers": 171968.0
+      },
       "total_full_goals": {
         "iqm": 378.3333333333333,
         "mean": 2184.8,
@@ -8874,6 +10698,9 @@
       "trainable_params": 66384,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_beta|beta=0.01": {
@@ -8898,6 +10725,14 @@
         "median": 0.0,
         "ci_lo": 0.0,
         "ci_hi": 0.6666666666666666,
+        "n": 5
+      },
+      "eval_stoch_success_rate": {
+        "iqm": 0.1875,
+        "mean": 0.3125,
+        "median": 0.203125,
+        "ci_lo": 0.0,
+        "ci_hi": 0.734375,
         "n": 5
       },
       "eval_fixed_horizon_coverage": {
@@ -8948,6 +10783,12 @@
         "ci_hi": 445355.3333333333,
         "n": 5
       },
+      "steps_to_first_solve_km": {
+        "n": 5,
+        "solved_fraction": 0.8,
+        "km_median": 98688.0,
+        "cond_median_solvers": 60288.0
+      },
       "total_full_goals": {
         "iqm": 15.666666666666666,
         "mean": 1651.4,
@@ -8967,6 +10808,9 @@
       "trainable_params": 66384,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_beta|beta=0.05": {
@@ -8989,6 +10833,14 @@
         "iqm": 0.3333333333333333,
         "mean": 0.4,
         "median": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 1.0,
+        "n": 5
+      },
+      "eval_stoch_success_rate": {
+        "iqm": 0.359375,
+        "mean": 0.415625,
+        "median": 0.078125,
         "ci_lo": 0.0,
         "ci_hi": 1.0,
         "n": 5
@@ -9041,6 +10893,12 @@
         "ci_hi": 450561.0,
         "n": 5
       },
+      "steps_to_first_solve_km": {
+        "n": 5,
+        "solved_fraction": 0.6,
+        "km_median": 98560.0,
+        "cond_median_solvers": 21888.0
+      },
       "total_full_goals": {
         "iqm": 422.6666666666667,
         "mean": 1830.4,
@@ -9060,6 +10918,9 @@
       "trainable_params": 66384,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_beta|beta=0.25": {
@@ -9084,6 +10945,14 @@
         "median": 0.0,
         "ci_lo": 0.0,
         "ci_hi": 0.0,
+        "n": 5
+      },
+      "eval_stoch_success_rate": {
+        "iqm": 0.0,
+        "mean": 0.003125,
+        "median": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 0.010416666666666666,
         "n": 5
       },
       "eval_fixed_horizon_coverage": {
@@ -9134,6 +11003,12 @@
         "ci_hi": 450561.0,
         "n": 5
       },
+      "steps_to_first_solve_km": {
+        "n": 5,
+        "solved_fraction": 0.6,
+        "km_median": 101120.0,
+        "cond_median_solvers": 21888.0
+      },
       "total_full_goals": {
         "iqm": 1.3333333333333333,
         "mean": 22.8,
@@ -9153,6 +11028,9 @@
       "trainable_params": 66384,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_beta|beta=1.0": {
@@ -9172,6 +11050,14 @@
         "ci_hi": 0.43448246478317476
       },
       "eval_greedy_success_rate": {
+        "iqm": 0.0,
+        "mean": 0.0,
+        "median": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 0.0,
+        "n": 5
+      },
+      "eval_stoch_success_rate": {
         "iqm": 0.0,
         "mean": 0.0,
         "median": 0.0,
@@ -9227,6 +11113,12 @@
         "ci_hi": 450561.0,
         "n": 5
       },
+      "steps_to_first_solve_km": {
+        "n": 5,
+        "solved_fraction": 0.4,
+        "km_median": null,
+        "cond_median_solvers": 20736.0
+      },
       "total_full_goals": {
         "iqm": 1.0,
         "mean": 18.6,
@@ -9246,6 +11138,9 @@
       "trainable_params": 66384,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_clamp|clamp=False": {
@@ -9265,6 +11160,14 @@
         "ci_hi": 0.6032218525388546
       },
       "eval_greedy_success_rate": {
+        "iqm": 0.16666666666666666,
+        "mean": 0.3,
+        "median": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 0.6666666666666666,
+        "n": 10
+      },
+      "eval_stoch_success_rate": {
         "iqm": 0.16666666666666666,
         "mean": 0.3,
         "median": 0.0,
@@ -9320,6 +11223,12 @@
         "ci_hi": 240960.5,
         "n": 10
       },
+      "steps_to_first_solve_km": {
+        "n": 10,
+        "solved_fraction": 0.8,
+        "km_median": 25472.0,
+        "cond_median_solvers": 25216.0
+      },
       "total_full_goals": {
         "iqm": 229.16666666666666,
         "mean": 1820.7,
@@ -9339,6 +11248,9 @@
       "trainable_params": 30128,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_clamp|clamp=True": {
@@ -9358,6 +11270,14 @@
         "ci_hi": 0.7634069094874361
       },
       "eval_greedy_success_rate": {
+        "iqm": 0.5,
+        "mean": 0.5,
+        "median": 0.5,
+        "ci_lo": 0.0,
+        "ci_hi": 1.0,
+        "n": 10
+      },
+      "eval_stoch_success_rate": {
         "iqm": 0.5,
         "mean": 0.5,
         "median": 0.5,
@@ -9413,6 +11333,12 @@
         "ci_hi": 145178.1333333333,
         "n": 10
       },
+      "steps_to_first_solve_km": {
+        "n": 10,
+        "solved_fraction": 1.0,
+        "km_median": 25472.0,
+        "cond_median_solvers": 25536.0
+      },
       "total_full_goals": {
         "iqm": 4152.166666666667,
         "mean": 4609.5,
@@ -9432,6 +11358,9 @@
       "trainable_params": 30128,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_gamma|g=0.5": {
@@ -9451,6 +11380,14 @@
         "ci_hi": 0.882379225767352
       },
       "eval_greedy_success_rate": {
+        "iqm": 0.6666666666666666,
+        "mean": 0.6,
+        "median": 1.0,
+        "ci_lo": 0.0,
+        "ci_hi": 1.0,
+        "n": 5
+      },
+      "eval_stoch_success_rate": {
         "iqm": 0.6666666666666666,
         "mean": 0.6,
         "median": 1.0,
@@ -9506,6 +11443,12 @@
         "ci_hi": 450561.0,
         "n": 5
       },
+      "steps_to_first_solve_km": {
+        "n": 5,
+        "solved_fraction": 0.6,
+        "km_median": 25600.0,
+        "cond_median_solvers": 20352.0
+      },
       "total_full_goals": {
         "iqm": 6022.0,
         "mean": 5781.6,
@@ -9525,6 +11468,9 @@
       "trainable_params": 30128,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_gamma|g=0.8": {
@@ -9548,6 +11494,14 @@
         "mean": 0.6,
         "median": 1.0,
         "ci_lo": 0.0,
+        "ci_hi": 1.0,
+        "n": 5
+      },
+      "eval_stoch_success_rate": {
+        "iqm": 1.0,
+        "mean": 0.8,
+        "median": 1.0,
+        "ci_lo": 0.3333333333333333,
         "ci_hi": 1.0,
         "n": 5
       },
@@ -9599,6 +11553,12 @@
         "ci_hi": 345173.3333333333,
         "n": 5
       },
+      "steps_to_first_solve_km": {
+        "n": 5,
+        "solved_fraction": 1.0,
+        "km_median": 25600.0,
+        "cond_median_solvers": 25600.0
+      },
       "total_full_goals": {
         "iqm": 2832.0,
         "mean": 3796.2,
@@ -9618,6 +11578,9 @@
       "trainable_params": 30128,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_gamma|g=0.9": {
@@ -9642,6 +11605,14 @@
         "median": 0.0,
         "ci_lo": 0.0,
         "ci_hi": 0.6666666666666666,
+        "n": 5
+      },
+      "eval_stoch_success_rate": {
+        "iqm": 0.3072916666666667,
+        "mean": 0.384375,
+        "median": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 0.9479166666666666,
         "n": 5
       },
       "eval_fixed_horizon_coverage": {
@@ -9692,6 +11663,12 @@
         "ci_hi": 450561.0,
         "n": 5
       },
+      "steps_to_first_solve_km": {
+        "n": 5,
+        "solved_fraction": 0.6,
+        "km_median": 25600.0,
+        "cond_median_solvers": 20352.0
+      },
       "total_full_goals": {
         "iqm": 31.333333333333332,
         "mean": 1960.2,
@@ -9711,6 +11688,9 @@
       "trainable_params": 30128,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_gamma|g=0.96": {
@@ -9730,6 +11710,14 @@
         "ci_hi": 0.882379225767352
       },
       "eval_greedy_success_rate": {
+        "iqm": 0.6666666666666666,
+        "mean": 0.6,
+        "median": 1.0,
+        "ci_lo": 0.0,
+        "ci_hi": 1.0,
+        "n": 5
+      },
+      "eval_stoch_success_rate": {
         "iqm": 0.6666666666666666,
         "mean": 0.6,
         "median": 1.0,
@@ -9785,6 +11773,12 @@
         "ci_hi": 373504.6666666667,
         "n": 5
       },
+      "steps_to_first_solve_km": {
+        "n": 5,
+        "solved_fraction": 0.8,
+        "km_median": 25600.0,
+        "cond_median_solvers": 22976.0
+      },
       "total_full_goals": {
         "iqm": 2531.0,
         "mean": 3640.4,
@@ -9804,6 +11798,9 @@
       "trainable_params": 30128,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_gamma|g=0.99": {
@@ -9826,6 +11823,14 @@
         "iqm": 0.3333333333333333,
         "mean": 0.4,
         "median": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 1.0,
+        "n": 5
+      },
+      "eval_stoch_success_rate": {
+        "iqm": 0.6666666666666666,
+        "mean": 0.6,
+        "median": 1.0,
         "ci_lo": 0.0,
         "ci_hi": 1.0,
         "n": 5
@@ -9878,6 +11883,12 @@
         "ci_hi": 339670.0,
         "n": 5
       },
+      "steps_to_first_solve_km": {
+        "n": 5,
+        "solved_fraction": 0.8,
+        "km_median": 25600.0,
+        "cond_median_solvers": 22976.0
+      },
       "total_full_goals": {
         "iqm": 4368.666666666667,
         "mean": 4616.0,
@@ -9897,6 +11908,9 @@
       "trainable_params": 30128,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_gamma|g=0.998": {
@@ -9916,6 +11930,14 @@
         "ci_hi": 0.43448246478317476
       },
       "eval_greedy_success_rate": {
+        "iqm": 0.0,
+        "mean": 0.0,
+        "median": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 0.0,
+        "n": 5
+      },
+      "eval_stoch_success_rate": {
         "iqm": 0.0,
         "mean": 0.0,
         "median": 0.0,
@@ -9971,6 +11993,12 @@
         "ci_hi": 341590.0,
         "n": 5
       },
+      "steps_to_first_solve_km": {
+        "n": 5,
+        "solved_fraction": 0.8,
+        "km_median": 25600.0,
+        "cond_median_solvers": 22976.0
+      },
       "total_full_goals": {
         "iqm": 3.0,
         "mean": 5.8,
@@ -9990,6 +12018,9 @@
       "trainable_params": 30128,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_osc|period=128|gamma_progress": {
@@ -10009,6 +12040,14 @@
         "ci_hi": 0.882379225767352
       },
       "eval_greedy_success_rate": {
+        "iqm": 0.6666666666666666,
+        "mean": 0.6,
+        "median": 1.0,
+        "ci_lo": 0.0,
+        "ci_hi": 1.0,
+        "n": 5
+      },
+      "eval_stoch_success_rate": {
         "iqm": 0.6666666666666666,
         "mean": 0.6,
         "median": 1.0,
@@ -10064,6 +12103,12 @@
         "ci_hi": 160213.33333333334,
         "n": 5
       },
+      "steps_to_first_solve_km": {
+        "n": 5,
+        "solved_fraction": 1.0,
+        "km_median": 116608.0,
+        "cond_median_solvers": 116608.0
+      },
       "total_full_goals": {
         "iqm": 4618.666666666667,
         "mean": 4726.0,
@@ -10083,6 +12128,9 @@
       "trainable_params": 30128,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_osc|period=128|gehc": {
@@ -10102,6 +12150,14 @@
         "ci_hi": 0.769275718723987
       },
       "eval_greedy_success_rate": {
+        "iqm": 0.3333333333333333,
+        "mean": 0.4,
+        "median": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 1.0,
+        "n": 5
+      },
+      "eval_stoch_success_rate": {
         "iqm": 0.3333333333333333,
         "mean": 0.4,
         "median": 0.0,
@@ -10157,6 +12213,12 @@
         "ci_hi": 178048.0,
         "n": 5
       },
+      "steps_to_first_solve_km": {
+        "n": 5,
+        "solved_fraction": 1.0,
+        "km_median": 48640.0,
+        "cond_median_solvers": 48640.0
+      },
       "total_full_goals": {
         "iqm": 2395.3333333333335,
         "mean": 3353.2,
@@ -10176,6 +12238,9 @@
       "trainable_params": 120410,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_osc|period=128|noveld_simhash": {
@@ -10195,6 +12260,14 @@
         "ci_hi": 0.43448246478317476
       },
       "eval_greedy_success_rate": {
+        "iqm": 0.0,
+        "mean": 0.2,
+        "median": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 0.6666666666666666,
+        "n": 5
+      },
+      "eval_stoch_success_rate": {
         "iqm": 0.0,
         "mean": 0.2,
         "median": 0.0,
@@ -10250,6 +12323,12 @@
         "ci_hi": 450561.0,
         "n": 5
       },
+      "steps_to_first_solve_km": {
+        "n": 5,
+        "solved_fraction": 0.6,
+        "km_median": 40576.0,
+        "cond_median_solvers": 23936.0
+      },
       "total_full_goals": {
         "iqm": 1.3333333333333333,
         "mean": 188.4,
@@ -10269,6 +12348,9 @@
       "trainable_params": 31040,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_osc|period=256|gamma_progress": {
@@ -10288,6 +12370,14 @@
         "ci_hi": 0.769275718723987
       },
       "eval_greedy_success_rate": {
+        "iqm": 0.3333333333333333,
+        "mean": 0.4,
+        "median": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 1.0,
+        "n": 5
+      },
+      "eval_stoch_success_rate": {
         "iqm": 0.3333333333333333,
         "mean": 0.4,
         "median": 0.0,
@@ -10343,6 +12433,12 @@
         "ci_hi": 341078.0,
         "n": 5
       },
+      "steps_to_first_solve_km": {
+        "n": 5,
+        "solved_fraction": 0.8,
+        "km_median": 92672.0,
+        "cond_median_solvers": 67264.0
+      },
       "total_full_goals": {
         "iqm": 2578.6666666666665,
         "mean": 3157.8,
@@ -10362,6 +12458,9 @@
       "trainable_params": 30128,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_osc|period=256|gehc": {
@@ -10381,6 +12480,14 @@
         "ci_hi": 0.6244653702374747
       },
       "eval_greedy_success_rate": {
+        "iqm": 0.0,
+        "mean": 0.2,
+        "median": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 0.6666666666666666,
+        "n": 5
+      },
+      "eval_stoch_success_rate": {
         "iqm": 0.0,
         "mean": 0.2,
         "median": 0.0,
@@ -10436,6 +12543,12 @@
         "ci_hi": 349696.6666666667,
         "n": 5
       },
+      "steps_to_first_solve_km": {
+        "n": 5,
+        "solved_fraction": 0.8,
+        "km_median": 48640.0,
+        "cond_median_solvers": 36160.0
+      },
       "total_full_goals": {
         "iqm": 4.333333333333333,
         "mean": 733.0,
@@ -10455,6 +12568,9 @@
       "trainable_params": 120410,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_osc|period=256|noveld_simhash": {
@@ -10474,6 +12590,14 @@
         "ci_hi": 0.769275718723987
       },
       "eval_greedy_success_rate": {
+        "iqm": 0.3333333333333333,
+        "mean": 0.4,
+        "median": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 1.0,
+        "n": 5
+      },
+      "eval_stoch_success_rate": {
         "iqm": 0.3333333333333333,
         "mean": 0.4,
         "median": 0.0,
@@ -10529,6 +12653,12 @@
         "ci_hi": 450561.0,
         "n": 5
       },
+      "steps_to_first_solve_km": {
+        "n": 5,
+        "solved_fraction": 0.6,
+        "km_median": 40576.0,
+        "cond_median_solvers": 23936.0
+      },
       "total_full_goals": {
         "iqm": 425.3333333333333,
         "mean": 1156.0,
@@ -10548,6 +12678,9 @@
       "trainable_params": 31040,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_osc|period=32|gamma_progress": {
@@ -10567,6 +12700,14 @@
         "ci_hi": 0.882379225767352
       },
       "eval_greedy_success_rate": {
+        "iqm": 0.6666666666666666,
+        "mean": 0.6,
+        "median": 1.0,
+        "ci_lo": 0.0,
+        "ci_hi": 1.0,
+        "n": 5
+      },
+      "eval_stoch_success_rate": {
         "iqm": 0.6666666666666666,
         "mean": 0.6,
         "median": 1.0,
@@ -10622,6 +12763,12 @@
         "ci_hi": 314283.3333333333,
         "n": 5
       },
+      "steps_to_first_solve_km": {
+        "n": 5,
+        "solved_fraction": 0.8,
+        "km_median": 25472.0,
+        "cond_median_solvers": 22912.0
+      },
       "total_full_goals": {
         "iqm": 2579.3333333333335,
         "mean": 3674.6,
@@ -10641,6 +12788,9 @@
       "trainable_params": 30128,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_osc|period=32|gehc": {
@@ -10660,6 +12810,14 @@
         "ci_hi": 0.6244653702374747
       },
       "eval_greedy_success_rate": {
+        "iqm": 0.0,
+        "mean": 0.2,
+        "median": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 0.6666666666666666,
+        "n": 5
+      },
+      "eval_stoch_success_rate": {
         "iqm": 0.0,
         "mean": 0.2,
         "median": 0.0,
@@ -10715,6 +12873,12 @@
         "ci_hi": 358102.0,
         "n": 5
       },
+      "steps_to_first_solve_km": {
+        "n": 5,
+        "solved_fraction": 0.8,
+        "km_median": 125568.0,
+        "cond_median_solvers": 87104.0
+      },
       "total_full_goals": {
         "iqm": 4.333333333333333,
         "mean": 1554.8,
@@ -10734,6 +12898,9 @@
       "trainable_params": 120410,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_osc|period=32|noveld_simhash": {
@@ -10757,6 +12924,14 @@
         "mean": 0.6,
         "median": 1.0,
         "ci_lo": 0.0,
+        "ci_hi": 1.0,
+        "n": 5
+      },
+      "eval_stoch_success_rate": {
+        "iqm": 0.7135416666666666,
+        "mean": 0.628125,
+        "median": 1.0,
+        "ci_lo": 0.046875,
         "ci_hi": 1.0,
         "n": 5
       },
@@ -10808,6 +12983,12 @@
         "ci_hi": 401238.0,
         "n": 5
       },
+      "steps_to_first_solve_km": {
+        "n": 5,
+        "solved_fraction": 0.8,
+        "km_median": 48128.0,
+        "cond_median_solvers": 44480.0
+      },
       "total_full_goals": {
         "iqm": 1021.3333333333334,
         "mean": 1583.6,
@@ -10827,6 +13008,9 @@
       "trainable_params": 31040,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_preorder|violate=False": {
@@ -10846,6 +13030,14 @@
         "ci_hi": 0.6032218525388546
       },
       "eval_greedy_success_rate": {
+        "iqm": 0.16666666666666666,
+        "mean": 0.3,
+        "median": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 0.6666666666666666,
+        "n": 10
+      },
+      "eval_stoch_success_rate": {
         "iqm": 0.16666666666666666,
         "mean": 0.3,
         "median": 0.0,
@@ -10901,6 +13093,12 @@
         "ci_hi": 269978.6333333333,
         "n": 10
       },
+      "steps_to_first_solve_km": {
+        "n": 10,
+        "solved_fraction": 0.8,
+        "km_median": 25472.0,
+        "cond_median_solvers": 25216.0
+      },
       "total_full_goals": {
         "iqm": 229.16666666666666,
         "mean": 1820.7,
@@ -10920,6 +13118,9 @@
       "trainable_params": 30128,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_preorder|violate=True": {
@@ -10943,6 +13144,14 @@
         "mean": 0.7,
         "median": 1.0,
         "ci_lo": 0.3333333333333333,
+        "ci_hi": 1.0,
+        "n": 10
+      },
+      "eval_stoch_success_rate": {
+        "iqm": 0.8411458333333334,
+        "mean": 0.7046875,
+        "median": 1.0,
+        "ci_lo": 0.3411458333333333,
         "ci_hi": 1.0,
         "n": 10
       },
@@ -10994,6 +13203,12 @@
         "ci_hi": 241920.0,
         "n": 10
       },
+      "steps_to_first_solve_km": {
+        "n": 10,
+        "solved_fraction": 0.9,
+        "km_median": 35712.0,
+        "cond_median_solvers": 35712.0
+      },
       "total_full_goals": {
         "iqm": 5535.333333333333,
         "mean": 5638.1,
@@ -11013,6 +13228,9 @@
       "trainable_params": 30128,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_procedural|ensemble_disagreement": {
@@ -11037,6 +13255,14 @@
         "median": 0.0,
         "ci_lo": 0.0,
         "ci_hi": 0.16666666666666666,
+        "n": 10
+      },
+      "eval_stoch_success_rate": {
+        "iqm": 0.5703125,
+        "mean": 0.5421875,
+        "median": 0.6953125,
+        "ci_lo": 0.078125,
+        "ci_hi": 0.9947916666666666,
         "n": 10
       },
       "eval_fixed_horizon_coverage": {
@@ -11087,6 +13313,12 @@
         "ci_hi": 339158.0,
         "n": 10
       },
+      "steps_to_first_solve_km": {
+        "n": 10,
+        "solved_fraction": 0.7,
+        "km_median": 90624.0,
+        "cond_median_solvers": 47232.0
+      },
       "total_full_goals": {
         "iqm": 4043.8333333333335,
         "mean": 4290.5,
@@ -11106,6 +13338,9 @@
       "trainable_params": 150640,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_procedural|gamma_progress": {
@@ -11130,6 +13365,14 @@
         "median": 0.0,
         "ci_lo": 0.0,
         "ci_hi": 0.5,
+        "n": 10
+      },
+      "eval_stoch_success_rate": {
+        "iqm": 0.375,
+        "mean": 0.425,
+        "median": 0.2578125,
+        "ci_lo": 0.0078125,
+        "ci_hi": 0.8385416666666666,
         "n": 10
       },
       "eval_fixed_horizon_coverage": {
@@ -11180,6 +13423,12 @@
         "ci_hi": 298159.43333333335,
         "n": 10
       },
+      "steps_to_first_solve_km": {
+        "n": 10,
+        "solved_fraction": 0.8,
+        "km_median": 25216.0,
+        "cond_median_solvers": 24960.0
+      },
       "total_full_goals": {
         "iqm": 1855.6666666666667,
         "mean": 3552.3,
@@ -11199,6 +13448,9 @@
       "trainable_params": 30128,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_procedural|gehc": {
@@ -11223,6 +13475,14 @@
         "median": 0.0,
         "ci_lo": 0.0,
         "ci_hi": 0.16666666666666666,
+        "n": 10
+      },
+      "eval_stoch_success_rate": {
+        "iqm": 0.044270833333333336,
+        "mean": 0.2265625,
+        "median": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 0.421875,
         "n": 10
       },
       "eval_fixed_horizon_coverage": {
@@ -11273,6 +13533,12 @@
         "ci_hi": 413312.8333333333,
         "n": 10
       },
+      "steps_to_first_solve_km": {
+        "n": 10,
+        "solved_fraction": 0.6,
+        "km_median": 170880.0,
+        "cond_median_solvers": 100672.0
+      },
       "total_full_goals": {
         "iqm": 810.5,
         "mean": 2352.9,
@@ -11292,6 +13558,9 @@
       "trainable_params": 120410,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_procedural|no_curiosity": {
@@ -11316,6 +13585,14 @@
         "median": 0.0,
         "ci_lo": 0.0,
         "ci_hi": 0.6666666666666666,
+        "n": 10
+      },
+      "eval_stoch_success_rate": {
+        "iqm": 0.4973958333333333,
+        "mean": 0.4984375,
+        "median": 0.4921875,
+        "ci_lo": 0.0,
+        "ci_hi": 0.9973958333333334,
         "n": 10
       },
       "eval_fixed_horizon_coverage": {
@@ -11366,6 +13643,12 @@
         "ci_hi": 261269.83333333323,
         "n": 10
       },
+      "steps_to_first_solve_km": {
+        "n": 10,
+        "solved_fraction": 0.8,
+        "km_median": 25344.0,
+        "cond_median_solvers": 23040.0
+      },
       "total_full_goals": {
         "iqm": 2972.0,
         "mean": 4249.8,
@@ -11385,6 +13668,9 @@
       "trainable_params": 0,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
     },
     "probe_procedural|noveld_simhash": {
@@ -11409,6 +13695,14 @@
         "median": 0.0,
         "ci_lo": 0.0,
         "ci_hi": 0.5,
+        "n": 10
+      },
+      "eval_stoch_success_rate": {
+        "iqm": 0.16666666666666666,
+        "mean": 0.3,
+        "median": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 0.6666666666666666,
         "n": 10
       },
       "eval_fixed_horizon_coverage": {
@@ -11459,6 +13753,12 @@
         "ci_hi": 412758.1666666667,
         "n": 10
       },
+      "steps_to_first_solve_km": {
+        "n": 10,
+        "solved_fraction": 0.6,
+        "km_median": 24064.0,
+        "cond_median_solvers": 22336.0
+      },
       "total_full_goals": {
         "iqm": 240.33333333333334,
         "mean": 1006.0,
@@ -11478,7 +13778,2229 @@
       "trainable_params": 31040,
       "devices": [
         "cuda:0"
+      ],
+      "git_shas": [
+        "4c1c4b115541a5f201c4d98715beeac8761db0d3"
       ]
+    }
+  },
+  "probe_fisher_tests": [
+    {
+      "group": "probe_preorder",
+      "method_a": "violate=False",
+      "method_b": "violate=True",
+      "k_a": 3,
+      "n_a": 10,
+      "k_b": 7,
+      "n_b": 10,
+      "rate_a": 0.3,
+      "rate_b": 0.7,
+      "p_raw": 0.1788954079975752,
+      "p_holm": 0.3577908159951504,
+      "p_bh_fdr": 0.3577908159951504
+    },
+    {
+      "group": "probe_clamp",
+      "method_a": "clamp=False",
+      "method_b": "clamp=True",
+      "k_a": 3,
+      "n_a": 10,
+      "k_b": 5,
+      "n_b": 10,
+      "rate_a": 0.3,
+      "rate_b": 0.5,
+      "p_raw": 0.6499166468206716,
+      "p_holm": 0.6499166468206716,
+      "p_bh_fdr": 0.6499166468206716
+    }
+  ],
+  "v2_1_supplement": {
+    "cells": {
+      "v21_control|action_triggered_tv|constant_bonus": {
+        "n": 10,
+        "solve_rate_greedy": {
+          "k": 0,
+          "n": 10,
+          "rate": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.2775327998628892
+        },
+        "solve_rate_training": {
+          "k": 0,
+          "n": 10,
+          "rate": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.2775327998628892
+        },
+        "eval_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n": 10
+        },
+        "eval_fixed_horizon_coverage": {
+          "iqm": 0.1478645789126555,
+          "mean": 0.14767187051475048,
+          "median": 0.14976562187075615,
+          "ci_lo": 0.08236979072292645,
+          "ci_hi": 0.21385415891806284,
+          "n": 10
+        },
+        "eval_visitation_entropy_nats": {
+          "iqm": 1.6367790897687275,
+          "mean": 1.6709612905979156,
+          "median": 1.5529018640518188,
+          "ci_lo": 1.0719600429137548,
+          "ci_hi": 2.229780375957489,
+          "n": 10
+        },
+        "tail_p_interact_given_tv": {
+          "iqm": 0.006390795624104459,
+          "mean": 0.009993631300775487,
+          "median": 0.006318055831407177,
+          "ci_lo": 0.004837699995761867,
+          "ci_hi": 0.0136487169379332,
+          "n": 10
+        },
+        "tail_tv_dwell_rate": {
+          "iqm": 0.012225923084077382,
+          "mean": 0.011710902622767857,
+          "median": 0.013693673270089286,
+          "ci_lo": 0.006308419363839285,
+          "ci_hi": 0.0170699709937686,
+          "n": 10
+        },
+        "tail_tv_int_share": {
+          "iqm": 0.012225923084077382,
+          "mean": 0.011710902622767857,
+          "median": 0.013693673270089286,
+          "ci_lo": 0.006308419363839285,
+          "ci_hi": 0.0170699709937686,
+          "n": 10
+        },
+        "steps_to_first_solve": {
+          "iqm": 240149.83333333334,
+          "mean": 237926.9,
+          "median": 248192.5,
+          "ci_lo": 25258.666666666668,
+          "ci_hi": 450561.0,
+          "n": 10
+        },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.5,
+          "km_median": 45824.0,
+          "cond_median_solvers": 20096.0
+        },
+        "total_full_goals": {
+          "iqm": 0.5,
+          "mean": 0.6,
+          "median": 0.5,
+          "ci_lo": 0.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "epistemic_auroc": {
+          "iqm": 0.5,
+          "mean": 0.5,
+          "median": 0.5,
+          "ci_lo": 0.5,
+          "ci_hi": 0.5,
+          "n": 10
+        },
+        "trainable_params": 0,
+        "devices": [
+          "cuda:0"
+        ],
+        "git_shas": [
+          "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c"
+        ]
+      },
+      "v21_control|persistive_noise|constant_bonus": {
+        "n": 10,
+        "solve_rate_greedy": {
+          "k": 1,
+          "n": 10,
+          "rate": 0.1,
+          "ci_lo": 0.017876213095072896,
+          "ci_hi": 0.4041500267952385
+        },
+        "solve_rate_training": {
+          "k": 1,
+          "n": 10,
+          "rate": 0.1,
+          "ci_lo": 0.017876213095072896,
+          "ci_hi": 0.4041500267952385
+        },
+        "eval_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.1,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.16666666666666666,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.2,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.3333333333333333,
+          "n": 10
+        },
+        "eval_fixed_horizon_coverage": {
+          "iqm": 0.17947916438182196,
+          "mean": 0.18296874836087226,
+          "median": 0.1756249964237213,
+          "ci_lo": 0.12064843596890569,
+          "ci_hi": 0.2395585931216677,
+          "n": 10
+        },
+        "eval_visitation_entropy_nats": {
+          "iqm": 2.0144683718681335,
+          "mean": 2.0064022302627564,
+          "median": 2.0706440210342407,
+          "ci_lo": 1.623222749431928,
+          "ci_hi": 2.433575501044591,
+          "n": 10
+        },
+        "tail_p_interact_given_tv": {
+          "iqm": 0.0187223273290314,
+          "mean": 0.02061267675434208,
+          "median": 0.01942675521931333,
+          "ci_lo": 0.007756676732578807,
+          "ci_hi": 0.03228430479932896,
+          "n": 10
+        },
+        "tail_tv_dwell_rate": {
+          "iqm": 0.17037091936383927,
+          "mean": 0.20491507393973213,
+          "median": 0.1311427525111607,
+          "ci_lo": 0.08351197015671503,
+          "ci_hi": 0.33225540887741806,
+          "n": 10
+        },
+        "tail_tv_int_share": {
+          "iqm": 0.17037091936383927,
+          "mean": 0.20491507393973213,
+          "median": 0.1311427525111607,
+          "ci_lo": 0.08351197015671503,
+          "ci_hi": 0.33225540887741806,
+          "n": 10
+        },
+        "steps_to_first_solve": {
+          "iqm": 47168.0,
+          "mean": 101824.1,
+          "median": 22336.0,
+          "ci_lo": 18901.333333333332,
+          "ci_hi": 186308.80833333317,
+          "n": 10
+        },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 21376.0,
+          "cond_median_solvers": 21376.0
+        },
+        "total_full_goals": {
+          "iqm": 1.6666666666666667,
+          "mean": 595.0,
+          "median": 1.0,
+          "ci_lo": 0.8333333333333334,
+          "ci_hi": 991.1666666666666,
+          "n": 10
+        },
+        "epistemic_auroc": {
+          "iqm": 0.5,
+          "mean": 0.5,
+          "median": 0.5,
+          "ci_lo": 0.5,
+          "ci_hi": 0.5,
+          "n": 10
+        },
+        "trainable_params": 0,
+        "devices": [
+          "cuda:0"
+        ],
+        "git_shas": [
+          "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c"
+        ]
+      },
+      "v21_main|action_triggered_tv|noveld_learned_hash": {
+        "n": 10,
+        "solve_rate_greedy": {
+          "k": 3,
+          "n": 10,
+          "rate": 0.3,
+          "ci_lo": 0.10779126740630099,
+          "ci_hi": 0.6032218525388546
+        },
+        "solve_rate_training": {
+          "k": 2,
+          "n": 10,
+          "rate": 0.2,
+          "ci_lo": 0.05668215145437519,
+          "ci_hi": 0.5098375284633583
+        },
+        "eval_greedy_success_rate": {
+          "iqm": 0.16666666666666666,
+          "mean": 0.3,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.6666666666666666,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.16666666666666666,
+          "mean": 0.3,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.6666666666666666,
+          "n": 10
+        },
+        "eval_fixed_horizon_coverage": {
+          "iqm": 0.22885416448116302,
+          "mean": 0.23849999755620957,
+          "median": 0.23851563036441803,
+          "ci_lo": 0.18499999741713205,
+          "ci_hi": 0.291324215568602,
+          "n": 10
+        },
+        "eval_visitation_entropy_nats": {
+          "iqm": 2.256094733874003,
+          "mean": 2.1270892798900602,
+          "median": 2.356882333755493,
+          "ci_lo": 1.532834788163503,
+          "ci_hi": 2.74086939394474,
+          "n": 10
+        },
+        "tail_p_interact_given_tv": {
+          "iqm": 0.4457376770328481,
+          "mean": 0.4143083291208945,
+          "median": 0.44597450460598725,
+          "ci_lo": 0.36941959502324706,
+          "ci_hi": 0.4752415273730506,
+          "n": 10
+        },
+        "tail_tv_dwell_rate": {
+          "iqm": 0.6472124372209821,
+          "mean": 0.6000095912388392,
+          "median": 0.6692286900111607,
+          "ci_lo": 0.4372219993954613,
+          "ci_hi": 0.7687375023251488,
+          "n": 10
+        },
+        "tail_tv_int_share": {
+          "iqm": 0.8657367843557381,
+          "mean": 0.802019409869945,
+          "median": 0.8855408938007847,
+          "ci_lo": 0.6917619285135546,
+          "ci_hi": 0.9398494434638056,
+          "n": 10
+        },
+        "steps_to_first_solve": {
+          "iqm": 279083.1666666667,
+          "mean": 260915.7,
+          "median": 350592.5,
+          "ci_lo": 69204.8,
+          "ci_hi": 450561.0,
+          "n": 10
+        },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.5,
+          "km_median": 250624.0,
+          "cond_median_solvers": 25600.0
+        },
+        "total_full_goals": {
+          "iqm": 100.83333333333333,
+          "mean": 1630.5,
+          "median": 0.5,
+          "ci_lo": 0.0,
+          "ci_hi": 2798.6666666666665,
+          "n": 10
+        },
+        "epistemic_auroc": {
+          "iqm": 0.7302271525065104,
+          "mean": 0.6842798868815104,
+          "median": 0.6954803466796875,
+          "ci_lo": 0.4927420510186089,
+          "ci_hi": 0.8693710327148431,
+          "n": 10
+        },
+        "trainable_params": 67685,
+        "devices": [
+          "cuda:0"
+        ],
+        "git_shas": [
+          "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c"
+        ]
+      },
+      "v21_main|clean_sparse|noveld_learned_hash": {
+        "n": 10,
+        "solve_rate_greedy": {
+          "k": 7,
+          "n": 10,
+          "rate": 0.7,
+          "ci_lo": 0.39677814746114537,
+          "ci_hi": 0.8922087325936989
+        },
+        "solve_rate_training": {
+          "k": 7,
+          "n": 10,
+          "rate": 0.7,
+          "ci_lo": 0.39677814746114537,
+          "ci_hi": 0.8922087325936989
+        },
+        "eval_greedy_success_rate": {
+          "iqm": 0.8333333333333334,
+          "mean": 0.7,
+          "median": 1.0,
+          "ci_lo": 0.3333333333333333,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.8385416666666666,
+          "mean": 0.703125,
+          "median": 1.0,
+          "ci_lo": 0.3385416666666667,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_fixed_horizon_coverage": {
+          "iqm": 0.2688802083333333,
+          "mean": 0.28681249767541883,
+          "median": 0.2466406226158142,
+          "ci_lo": 0.24252604941527048,
+          "ci_hi": 0.3383235573768615,
+          "n": 10
+        },
+        "eval_visitation_entropy_nats": {
+          "iqm": 1.1813628673553467,
+          "mean": 1.4936769008636475,
+          "median": 0.7706407308578491,
+          "ci_lo": 0.7341068585713705,
+          "ci_hi": 2.3778916761279105,
+          "n": 10
+        },
+        "tail_p_interact_given_tv": {
+          "iqm": 0.02670425036775624,
+          "mean": 0.047058191882651076,
+          "median": 0.00393871129006404,
+          "ci_lo": 0.0010204958801818891,
+          "ci_hi": 0.09642314255947093,
+          "n": 10
+        },
+        "tail_tv_dwell_rate": {
+          "iqm": 0.1420375279017857,
+          "mean": 0.13311941964285715,
+          "median": 0.1442173549107143,
+          "ci_lo": 0.09413452148437498,
+          "ci_hi": 0.16838575090680802,
+          "n": 10
+        },
+        "tail_tv_int_share": {
+          "iqm": 0.09111826221494468,
+          "mean": 0.11105505784973876,
+          "median": 0.08834483026568614,
+          "ci_lo": 0.04719984740208786,
+          "ci_hi": 0.16236937830896564,
+          "n": 10
+        },
+        "steps_to_first_solve": {
+          "iqm": 89941.33333333333,
+          "mean": 145049.7,
+          "median": 45056.0,
+          "ci_lo": 27748.26666666667,
+          "ci_hi": 271643.73333333316,
+          "n": 10
+        },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 42496.0,
+          "cond_median_solvers": 42496.0
+        },
+        "total_full_goals": {
+          "iqm": 6670.0,
+          "mean": 6864.4,
+          "median": 7218.5,
+          "ci_lo": 1031.1666666666667,
+          "ci_hi": 12117.249999999998,
+          "n": 10
+        },
+        "epistemic_auroc": {
+          "iqm": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n": 0
+        },
+        "trainable_params": 67685,
+        "devices": [
+          "cuda:0"
+        ],
+        "git_shas": [
+          "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c"
+        ]
+      },
+      "v21_main|deceptive_hindsight_siphon|noveld_learned_hash": {
+        "n": 10,
+        "solve_rate_greedy": {
+          "k": 5,
+          "n": 10,
+          "rate": 0.5,
+          "ci_lo": 0.236593090512564,
+          "ci_hi": 0.7634069094874361
+        },
+        "solve_rate_training": {
+          "k": 5,
+          "n": 10,
+          "rate": 0.5,
+          "ci_lo": 0.236593090512564,
+          "ci_hi": 0.7634069094874361
+        },
+        "eval_greedy_success_rate": {
+          "iqm": 0.5,
+          "mean": 0.5,
+          "median": 0.5,
+          "ci_lo": 0.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.65625,
+          "mean": 0.59375,
+          "median": 0.96875,
+          "ci_lo": 0.15625,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_fixed_horizon_coverage": {
+          "iqm": 0.293307289481163,
+          "mean": 0.3143906220793724,
+          "median": 0.27335935831069946,
+          "ci_lo": 0.24630208313465118,
+          "ci_hi": 0.3813802053531011,
+          "n": 10
+        },
+        "eval_visitation_entropy_nats": {
+          "iqm": 1.8689276377360027,
+          "mean": 1.9048092484474182,
+          "median": 1.8886511325836182,
+          "ci_lo": 0.856591542561849,
+          "ci_hi": 2.915483871102333,
+          "n": 10
+        },
+        "tail_p_interact_given_tv": {
+          "iqm": 0.2884191067202408,
+          "mean": 0.2585860953051548,
+          "median": 0.2828142166288692,
+          "ci_lo": 0.17849119166310096,
+          "ci_hi": 0.3545505231065013,
+          "n": 10
+        },
+        "tail_tv_dwell_rate": {
+          "iqm": 0.17681303478422616,
+          "mean": 0.2164794921875,
+          "median": 0.1790248325892857,
+          "ci_lo": 0.11934087844122022,
+          "ci_hi": 0.30632589431036084,
+          "n": 10
+        },
+        "tail_tv_int_share": {
+          "iqm": 0.43603276778062755,
+          "mean": 0.4713945904024312,
+          "median": 0.42602492460760244,
+          "ci_lo": 0.21220892197254423,
+          "ci_hi": 0.7282342222023018,
+          "n": 10
+        },
+        "steps_to_first_solve": {
+          "iqm": 139328.0,
+          "mean": 176883.4,
+          "median": 97344.0,
+          "ci_lo": 37673.066666666666,
+          "ci_hi": 320758.7374999997,
+          "n": 10
+        },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.8,
+          "km_median": 73216.0,
+          "cond_median_solvers": 60800.0
+        },
+        "total_full_goals": {
+          "iqm": 2993.3333333333335,
+          "mean": 4013.4,
+          "median": 2496.0,
+          "ci_lo": 9.833333333333334,
+          "ci_hi": 7371.7249999999985,
+          "n": 10
+        },
+        "epistemic_auroc": {
+          "iqm": 0.9296145968967013,
+          "mean": 0.9196434020996096,
+          "median": 0.9283231099446615,
+          "ci_lo": 0.8854599210951063,
+          "ci_hi": 0.9520127084520128,
+          "n": 10
+        },
+        "trainable_params": 67685,
+        "devices": [
+          "cuda:0"
+        ],
+        "git_shas": [
+          "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c"
+        ]
+      },
+      "v21_main|persistive_noise|noveld_learned_hash": {
+        "n": 10,
+        "solve_rate_greedy": {
+          "k": 5,
+          "n": 10,
+          "rate": 0.5,
+          "ci_lo": 0.236593090512564,
+          "ci_hi": 0.7634069094874361
+        },
+        "solve_rate_training": {
+          "k": 5,
+          "n": 10,
+          "rate": 0.5,
+          "ci_lo": 0.236593090512564,
+          "ci_hi": 0.7634069094874361
+        },
+        "eval_greedy_success_rate": {
+          "iqm": 0.5,
+          "mean": 0.5,
+          "median": 0.5,
+          "ci_lo": 0.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.5052083333333334,
+          "mean": 0.503125,
+          "median": 0.515625,
+          "ci_lo": 0.005208333333333333,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_fixed_horizon_coverage": {
+          "iqm": 0.225807286798954,
+          "mean": 0.23393749296665192,
+          "median": 0.2434374988079071,
+          "ci_lo": 0.17353970694045226,
+          "ci_hi": 0.29018749066938954,
+          "n": 10
+        },
+        "eval_visitation_entropy_nats": {
+          "iqm": 1.5620525181293488,
+          "mean": 1.646997994184494,
+          "median": 1.5641388893127441,
+          "ci_lo": 0.983196559548378,
+          "ci_hi": 2.2388140916824333,
+          "n": 10
+        },
+        "tail_p_interact_given_tv": {
+          "iqm": 0.34464852696488907,
+          "mean": 0.3286474432065287,
+          "median": 0.36835734340785586,
+          "ci_lo": 0.15980410056225944,
+          "ci_hi": 0.5039703813091181,
+          "n": 10
+        },
+        "tail_tv_dwell_rate": {
+          "iqm": 0.34014747256324407,
+          "mean": 0.3812883649553572,
+          "median": 0.18125697544642855,
+          "ci_lo": 0.12615432739257812,
+          "ci_hi": 0.6645562308175221,
+          "n": 10
+        },
+        "tail_tv_int_share": {
+          "iqm": 0.4604529399357415,
+          "mean": 0.47495583500046135,
+          "median": 0.310980638567976,
+          "ci_lo": 0.18808779303832332,
+          "ci_hi": 0.794662000263675,
+          "n": 10
+        },
+        "steps_to_first_solve": {
+          "iqm": 191040.33333333334,
+          "mean": 208090.0,
+          "median": 88192.0,
+          "ci_lo": 35264.0,
+          "ci_hi": 396352.8333333333,
+          "n": 10
+        },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.6,
+          "km_median": 51072.0,
+          "cond_median_solvers": 34368.0
+        },
+        "total_full_goals": {
+          "iqm": 2084.6666666666665,
+          "mean": 3515.1,
+          "median": 936.5,
+          "ci_lo": 1.0,
+          "ci_hi": 6661.970833333332,
+          "n": 10
+        },
+        "epistemic_auroc": {
+          "iqm": 0.35095469156901044,
+          "mean": 0.4090291341145833,
+          "median": 0.15003458658854166,
+          "ci_lo": 0.08819156222873265,
+          "ci_hi": 0.7711105346679688,
+          "n": 10
+        },
+        "trainable_params": 67685,
+        "devices": [
+          "cuda:0"
+        ],
+        "git_shas": [
+          "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c"
+        ]
+      },
+      "v21_osc|period=1024|gamma_progress": {
+        "n": 5,
+        "solve_rate_greedy": {
+          "k": 0,
+          "n": 5,
+          "rate": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.43448246478317476
+        },
+        "solve_rate_training": {
+          "k": 0,
+          "n": 5,
+          "rate": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.43448246478317476
+        },
+        "eval_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n": 5
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.15,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.5,
+          "n": 5
+        },
+        "eval_fixed_horizon_coverage": {
+          "iqm": 0.03052083154519399,
+          "mean": 0.08215624541044235,
+          "median": 0.03296874836087227,
+          "ci_lo": 0.021197916318972904,
+          "ci_hi": 0.21114582071701685,
+          "n": 5
+        },
+        "eval_visitation_entropy_nats": {
+          "iqm": 0.365881085395813,
+          "mean": 0.6696648895740509,
+          "median": 0.3832804560661316,
+          "ci_lo": 0.21130778392155966,
+          "ci_hi": 1.5272672772407532,
+          "n": 5
+        },
+        "tail_p_interact_given_tv": {
+          "iqm": 0.9531635074432251,
+          "mean": 0.9377986435621253,
+          "median": 0.9576871162770502,
+          "ci_lo": 0.8809893851382745,
+          "ci_hi": 0.972613547199901,
+          "n": 5
+        },
+        "tail_tv_dwell_rate": {
+          "iqm": 0.9340506659613715,
+          "mean": 0.8602635701497396,
+          "median": 0.9386647542317709,
+          "ci_lo": 0.6216566297743056,
+          "ci_hi": 0.9989496866861979,
+          "n": 5
+        },
+        "tail_tv_int_share": {
+          "iqm": 0.9080505027359979,
+          "mean": 0.8382982538596828,
+          "median": 0.9353006781954667,
+          "ci_lo": 0.594707374656658,
+          "ci_hi": 0.9798027427411315,
+          "n": 5
+        },
+        "steps_to_first_solve": {
+          "iqm": 86058.66666666667,
+          "mean": 81100.8,
+          "median": 94208.0,
+          "ci_lo": 27520.0,
+          "ci_hi": 125354.66666666667,
+          "n": 5
+        },
+        "steps_to_first_solve_km": {
+          "n": 5,
+          "solved_fraction": 1.0,
+          "km_median": 94208.0,
+          "cond_median_solvers": 94208.0
+        },
+        "total_full_goals": {
+          "iqm": 9.666666666666666,
+          "mean": 73.0,
+          "median": 3.0,
+          "ci_lo": 2.0,
+          "ci_hi": 230.66666666666666,
+          "n": 5
+        },
+        "epistemic_auroc": {
+          "iqm": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n": 0
+        },
+        "trainable_params": 30128,
+        "devices": [
+          "cuda:0"
+        ],
+        "git_shas": [
+          "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c"
+        ]
+      },
+      "v21_osc|period=1024|gehc": {
+        "n": 5,
+        "solve_rate_greedy": {
+          "k": 0,
+          "n": 5,
+          "rate": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.43448246478317476
+        },
+        "solve_rate_training": {
+          "k": 0,
+          "n": 5,
+          "rate": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.43448246478317476
+        },
+        "eval_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n": 5
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n": 5
+        },
+        "eval_fixed_horizon_coverage": {
+          "iqm": 0.010520832923551401,
+          "mean": 0.056156248040497306,
+          "median": 0.01015624962747097,
+          "ci_lo": 0.009999999776482582,
+          "ci_hi": 0.16328124422580004,
+          "n": 5
+        },
+        "eval_visitation_entropy_nats": {
+          "iqm": 0.013592041718463102,
+          "mean": 0.4770832283422351,
+          "median": 0.0004918603226542473,
+          "ci_lo": 0.0,
+          "ci_hi": 1.5765214326481025,
+          "n": 5
+        },
+        "tail_p_interact_given_tv": {
+          "iqm": 0.9769537066938501,
+          "mean": 0.9250589967559009,
+          "median": 0.9899972235535648,
+          "ci_lo": 0.7864528004307957,
+          "ci_hi": 0.9901244075438355,
+          "n": 5
+        },
+        "tail_tv_dwell_rate": {
+          "iqm": 0.8565309312608506,
+          "mean": 0.7503931681315104,
+          "median": 0.9980697631835938,
+          "ci_lo": 0.31213633219401044,
+          "ci_hi": 0.9999398125542535,
+          "n": 5
+        },
+        "tail_tv_int_share": {
+          "iqm": 0.8749119911442902,
+          "mean": 0.7751275805961738,
+          "median": 0.9950997292325691,
+          "ci_lo": 0.3775575179607604,
+          "ci_hi": 0.9994054580964488,
+          "n": 5
+        },
+        "steps_to_first_solve": {
+          "iqm": 548395.0,
+          "mean": 647373.2,
+          "median": 48640.0,
+          "ci_lo": 22058.666666666668,
+          "ci_hi": 1572865.0,
+          "n": 5
+        },
+        "steps_to_first_solve_km": {
+          "n": 5,
+          "solved_fraction": 0.6,
+          "km_median": 48640.0,
+          "cond_median_solvers": 23680.0
+        },
+        "total_full_goals": {
+          "iqm": 1.0,
+          "mean": 25.4,
+          "median": 1.0,
+          "ci_lo": 0.0,
+          "ci_hi": 83.33333333333333,
+          "n": 5
+        },
+        "epistemic_auroc": {
+          "iqm": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n": 0
+        },
+        "trainable_params": 120410,
+        "devices": [
+          "cuda:0"
+        ],
+        "git_shas": [
+          "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c"
+        ]
+      },
+      "v21_osc|period=1024|noveld_simhash": {
+        "n": 5,
+        "solve_rate_greedy": {
+          "k": 4,
+          "n": 5,
+          "rate": 0.8,
+          "ci_lo": 0.37553462976252533,
+          "ci_hi": 0.9637758913675698
+        },
+        "solve_rate_training": {
+          "k": 4,
+          "n": 5,
+          "rate": 0.8,
+          "ci_lo": 0.37553462976252533,
+          "ci_hi": 0.9637758913675698
+        },
+        "eval_greedy_success_rate": {
+          "iqm": 1.0,
+          "mean": 0.8,
+          "median": 1.0,
+          "ci_lo": 0.3333333333333333,
+          "ci_hi": 1.0,
+          "n": 5
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 1.0,
+          "mean": 0.8,
+          "median": 1.0,
+          "ci_lo": 0.3333333333333333,
+          "ci_hi": 1.0,
+          "n": 5
+        },
+        "eval_fixed_horizon_coverage": {
+          "iqm": 0.2410416603088379,
+          "mean": 0.2569687455892563,
+          "median": 0.24062499403953552,
+          "ci_lo": 0.2401041587193807,
+          "ci_hi": 0.2952083349227905,
+          "n": 5
+        },
+        "eval_visitation_entropy_nats": {
+          "iqm": 0.7497233549753824,
+          "mean": 1.170741820335388,
+          "median": 0.7298365831375122,
+          "ci_lo": 0.7229291598002116,
+          "ci_hi": 2.1865413586298623,
+          "n": 5
+        },
+        "tail_p_interact_given_tv": {
+          "iqm": 0.16134323519745164,
+          "mean": 0.22432925453411273,
+          "median": 0.1442141654018864,
+          "ci_lo": 0.04166659192480875,
+          "ci_hi": 0.4966829661908199,
+          "n": 5
+        },
+        "tail_tv_dwell_rate": {
+          "iqm": 0.18845367431640625,
+          "mean": 0.2771672566731771,
+          "median": 0.18285369873046875,
+          "ci_lo": 0.15557861328125,
+          "ci_hi": 0.5189073350694445,
+          "n": 5
+        },
+        "tail_tv_int_share": {
+          "iqm": 0.3553507359087034,
+          "mean": 0.38654253247876025,
+          "median": 0.3815127069123798,
+          "ci_lo": 0.28578229530638716,
+          "ci_hi": 0.5201711747433169,
+          "n": 5
+        },
+        "steps_to_first_solve": {
+          "iqm": 112981.33333333333,
+          "mean": 285670.4,
+          "median": 40576.0,
+          "ci_lo": 21546.666666666668,
+          "ci_hi": 804181.3333333334,
+          "n": 5
+        },
+        "steps_to_first_solve_km": {
+          "n": 5,
+          "solved_fraction": 1.0,
+          "km_median": 40576.0,
+          "cond_median_solvers": 40576.0
+        },
+        "total_full_goals": {
+          "iqm": 33814.0,
+          "mean": 30702.8,
+          "median": 39444.0,
+          "ci_lo": 5237.0,
+          "ci_hi": 50143.666666666664,
+          "n": 5
+        },
+        "epistemic_auroc": {
+          "iqm": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n": 0
+        },
+        "trainable_params": 31040,
+        "devices": [
+          "cuda:0"
+        ],
+        "git_shas": [
+          "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c"
+        ]
+      },
+      "v21_osc|period=512|gamma_progress": {
+        "n": 5,
+        "solve_rate_greedy": {
+          "k": 1,
+          "n": 5,
+          "rate": 0.2,
+          "ci_lo": 0.03622410863243014,
+          "ci_hi": 0.6244653702374747
+        },
+        "solve_rate_training": {
+          "k": 1,
+          "n": 5,
+          "rate": 0.2,
+          "ci_lo": 0.03622410863243014,
+          "ci_hi": 0.6244653702374747
+        },
+        "eval_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.2,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.6666666666666666,
+          "n": 5
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.2,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.6666666666666666,
+          "n": 5
+        },
+        "eval_fixed_horizon_coverage": {
+          "iqm": 0.013906249466041723,
+          "mean": 0.058874998800456525,
+          "median": 0.014531249180436134,
+          "ci_lo": 0.010833332625528177,
+          "ci_hi": 0.16619791400929293,
+          "n": 5
+        },
+        "eval_visitation_entropy_nats": {
+          "iqm": 0.1402846078077952,
+          "mean": 0.26344275660812855,
+          "median": 0.17122095823287964,
+          "ci_lo": 0.01591680571436882,
+          "ci_hi": 0.6463051438331604,
+          "n": 5
+        },
+        "tail_p_interact_given_tv": {
+          "iqm": 0.9857868619514902,
+          "mean": 0.9103673507997903,
+          "median": 0.9881552305618686,
+          "ci_lo": 0.7325426821641795,
+          "ci_hi": 0.9896569437084621,
+          "n": 5
+        },
+        "tail_tv_dwell_rate": {
+          "iqm": 0.9963107638888888,
+          "mean": 0.8666544596354167,
+          "median": 0.9956003824869791,
+          "ci_lo": 0.5616200764973959,
+          "ci_hi": 0.9992947048611112,
+          "n": 5
+        },
+        "tail_tv_int_share": {
+          "iqm": 0.9986725354536546,
+          "mean": 0.98465604596005,
+          "median": 0.998780629377161,
+          "ci_lo": 0.9511942693924079,
+          "ci_hi": 0.9997657723586206,
+          "n": 5
+        },
+        "steps_to_first_solve": {
+          "iqm": 87722.66666666667,
+          "mean": 213990.6,
+          "median": 96512.0,
+          "ci_lo": 27520.0,
+          "ci_hi": 565888.6666666666,
+          "n": 5
+        },
+        "steps_to_first_solve_km": {
+          "n": 5,
+          "solved_fraction": 0.8,
+          "km_median": 96512.0,
+          "cond_median_solvers": 69184.0
+        },
+        "total_full_goals": {
+          "iqm": 46.666666666666664,
+          "mean": 3593.6,
+          "median": 2.0,
+          "ci_lo": 0.3333333333333333,
+          "ci_hi": 11931.0,
+          "n": 5
+        },
+        "epistemic_auroc": {
+          "iqm": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n": 0
+        },
+        "trainable_params": 30128,
+        "devices": [
+          "cuda:0"
+        ],
+        "git_shas": [
+          "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c"
+        ]
+      },
+      "v21_osc|period=512|gehc": {
+        "n": 5,
+        "solve_rate_greedy": {
+          "k": 0,
+          "n": 5,
+          "rate": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.43448246478317476
+        },
+        "solve_rate_training": {
+          "k": 0,
+          "n": 5,
+          "rate": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.43448246478317476
+        },
+        "eval_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n": 5
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.053125,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.17708333333333334,
+          "n": 5
+        },
+        "eval_fixed_horizon_coverage": {
+          "iqm": 0.07968749788900216,
+          "mean": 0.13143749460577964,
+          "median": 0.019218750298023224,
+          "ci_lo": 0.010260416194796562,
+          "ci_hi": 0.3417708178361257,
+          "n": 5
+        },
+        "eval_visitation_entropy_nats": {
+          "iqm": 0.5169043999242907,
+          "mean": 0.9296003145398573,
+          "median": 0.11693523824214935,
+          "ci_lo": 0.0009474883554503322,
+          "ci_hi": 2.5418374141057334,
+          "n": 5
+        },
+        "tail_p_interact_given_tv": {
+          "iqm": 0.7296042955142674,
+          "mean": 0.6436924535618005,
+          "median": 0.9902623820530335,
+          "ci_lo": 0.09544928810771898,
+          "ci_hi": 0.9905004675663373,
+          "n": 5
+        },
+        "tail_tv_dwell_rate": {
+          "iqm": 0.6647355821397569,
+          "mean": 0.6003082275390625,
+          "median": 0.9906107584635416,
+          "ci_lo": 0.009070502387152778,
+          "ci_hi": 0.9970177544487848,
+          "n": 5
+        },
+        "tail_tv_int_share": {
+          "iqm": 0.6912118625037641,
+          "mean": 0.6231488354002359,
+          "median": 0.9825614935468434,
+          "ci_lo": 0.05972556253814413,
+          "ci_hi": 0.9987048617765972,
+          "n": 5
+        },
+        "steps_to_first_solve": {
+          "iqm": 286251.0,
+          "mean": 332800.4,
+          "median": 48640.0,
+          "ci_lo": 20437.333333333332,
+          "ci_hi": 786433.0,
+          "n": 5
+        },
+        "steps_to_first_solve_km": {
+          "n": 5,
+          "solved_fraction": 0.6,
+          "km_median": 48640.0,
+          "cond_median_solvers": 23680.0
+        },
+        "total_full_goals": {
+          "iqm": 1.0,
+          "mean": 2.2,
+          "median": 1.0,
+          "ci_lo": 0.0,
+          "ci_hi": 6.0,
+          "n": 5
+        },
+        "epistemic_auroc": {
+          "iqm": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n": 0
+        },
+        "trainable_params": 120410,
+        "devices": [
+          "cuda:0"
+        ],
+        "git_shas": [
+          "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c"
+        ]
+      },
+      "v21_osc|period=512|noveld_simhash": {
+        "n": 5,
+        "solve_rate_greedy": {
+          "k": 3,
+          "n": 5,
+          "rate": 0.6,
+          "ci_lo": 0.2307242812760128,
+          "ci_hi": 0.882379225767352
+        },
+        "solve_rate_training": {
+          "k": 3,
+          "n": 5,
+          "rate": 0.6,
+          "ci_lo": 0.2307242812760128,
+          "ci_hi": 0.882379225767352
+        },
+        "eval_greedy_success_rate": {
+          "iqm": 0.6666666666666666,
+          "mean": 0.6,
+          "median": 1.0,
+          "ci_lo": 0.0,
+          "ci_hi": 1.0,
+          "n": 5
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.6666666666666666,
+          "mean": 0.6,
+          "median": 1.0,
+          "ci_lo": 0.0,
+          "ci_hi": 1.0,
+          "n": 5
+        },
+        "eval_fixed_horizon_coverage": {
+          "iqm": 0.2466666748126348,
+          "mean": 0.2392500013113022,
+          "median": 0.24765625596046448,
+          "ci_lo": 0.2126562496026357,
+          "ci_hi": 0.25562499463558197,
+          "n": 5
+        },
+        "eval_visitation_entropy_nats": {
+          "iqm": 1.3775052229563396,
+          "mean": 1.5170738697052002,
+          "median": 0.8246963620185852,
+          "ci_lo": 0.7621900836626688,
+          "ci_hi": 2.6423188050587973,
+          "n": 5
+        },
+        "tail_p_interact_given_tv": {
+          "iqm": 0.3337893295838034,
+          "mean": 0.3238258755076445,
+          "median": 0.3827072728684889,
+          "ci_lo": 0.08228418941835373,
+          "ci_hi": 0.5357769750671616,
+          "n": 5
+        },
+        "tail_tv_dwell_rate": {
+          "iqm": 0.35629611545138884,
+          "mean": 0.39903666178385416,
+          "median": 0.1974029541015625,
+          "ci_lo": 0.17098151312934026,
+          "ci_hi": 0.7370435926649305,
+          "n": 5
+        },
+        "tail_tv_int_share": {
+          "iqm": 0.4176096240746007,
+          "mean": 0.45169895386271885,
+          "median": 0.3238108709012774,
+          "ci_lo": 0.2852568897928189,
+          "ci_hi": 0.6981025118468293,
+          "n": 5
+        },
+        "steps_to_first_solve": {
+          "iqm": 191189.33333333334,
+          "mean": 276070.6,
+          "median": 40576.0,
+          "ci_lo": 22741.333333333332,
+          "ci_hi": 693974.0,
+          "n": 5
+        },
+        "steps_to_first_solve_km": {
+          "n": 5,
+          "solved_fraction": 0.8,
+          "km_median": 40576.0,
+          "cond_median_solvers": 32256.0
+        },
+        "total_full_goals": {
+          "iqm": 6007.333333333333,
+          "mean": 7044.4,
+          "median": 7302.0,
+          "ci_lo": 0.6666666666666666,
+          "ci_hi": 15039.333333333334,
+          "n": 5
+        },
+        "epistemic_auroc": {
+          "iqm": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n": 0
+        },
+        "trainable_params": 31040,
+        "devices": [
+          "cuda:0"
+        ],
+        "git_shas": [
+          "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c"
+        ]
+      },
+      "v21_procedural|ensemble_disagreement": {
+        "n": 10,
+        "solve_rate_greedy": {
+          "k": 6,
+          "n": 10,
+          "rate": 0.6,
+          "ci_lo": 0.31267376973365824,
+          "ci_hi": 0.8318196702937638
+        },
+        "solve_rate_training": {
+          "k": 7,
+          "n": 10,
+          "rate": 0.7,
+          "ci_lo": 0.39677814746114537,
+          "ci_hi": 0.8922087325936989
+        },
+        "eval_greedy_success_rate": {
+          "iqm": 0.6666666666666666,
+          "mean": 0.6,
+          "median": 1.0,
+          "ci_lo": 0.16666666666666666,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.9921875,
+          "mean": 0.809375,
+          "median": 1.0,
+          "ci_lo": 0.5546875,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_fixed_horizon_coverage": {
+          "iqm": 0.27937498688697815,
+          "mean": 0.2952343612909317,
+          "median": 0.2840624749660492,
+          "ci_lo": 0.25398436188697815,
+          "ci_hi": 0.3317187428474426,
+          "n": 10
+        },
+        "eval_visitation_entropy_nats": {
+          "iqm": 1.4147411088148754,
+          "mean": 1.631792575120926,
+          "median": 1.3584834933280945,
+          "ci_lo": 1.0239001015822093,
+          "ci_hi": 2.233562628428141,
+          "n": 10
+        },
+        "tail_p_interact_given_tv": {
+          "iqm": 0.40771463330906926,
+          "mean": 0.35344326588339126,
+          "median": 0.40508928607363076,
+          "ci_lo": 0.24618806639036425,
+          "ci_hi": 0.47209324380142215,
+          "n": 10
+        },
+        "tail_tv_dwell_rate": {
+          "iqm": 0.14464460100446427,
+          "mean": 0.1659449986049107,
+          "median": 0.1503993443080357,
+          "ci_lo": 0.07003340948195684,
+          "ci_hi": 0.23903354463123133,
+          "n": 10
+        },
+        "tail_tv_int_share": {
+          "iqm": 0.20464094079179052,
+          "mean": 0.21503471799741286,
+          "median": 0.18941518575798957,
+          "ci_lo": 0.1034908836744798,
+          "ci_hi": 0.33052887423902877,
+          "n": 10
+        },
+        "steps_to_first_solve": {
+          "iqm": 103445.33333333333,
+          "mean": 139724.9,
+          "median": 48896.0,
+          "ci_lo": 29760.0,
+          "ci_hi": 242275.36666666658,
+          "n": 10
+        },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 47232.0,
+          "cond_median_solvers": 47232.0
+        },
+        "total_full_goals": {
+          "iqm": 4277.5,
+          "mean": 4391.9,
+          "median": 3968.5,
+          "ci_lo": 1470.2666666666669,
+          "ci_hi": 7439.166666666667,
+          "n": 10
+        },
+        "epistemic_auroc": {
+          "iqm": 0.962890625,
+          "mean": 0.9541615804036458,
+          "median": 0.969347635904948,
+          "ci_lo": 0.9258405897352432,
+          "ci_hi": 0.9881159464518231,
+          "n": 10
+        },
+        "trainable_params": 150640,
+        "devices": [
+          "cuda:0"
+        ],
+        "git_shas": [
+          "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c"
+        ],
+        "solve_rate_ood_greedy": {
+          "k": 2,
+          "n": 10,
+          "rate": 0.2,
+          "ci_lo": 0.05668215145437519,
+          "ci_hi": 0.5098375284633583
+        },
+        "eval_ood_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.2,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.5,
+          "n": 10
+        }
+      },
+      "v21_procedural|gamma_progress": {
+        "n": 10,
+        "solve_rate_greedy": {
+          "k": 4,
+          "n": 10,
+          "rate": 0.4,
+          "ci_lo": 0.16818032970623614,
+          "ci_hi": 0.6873262302663417
+        },
+        "solve_rate_training": {
+          "k": 4,
+          "n": 10,
+          "rate": 0.4,
+          "ci_lo": 0.16818032970623614,
+          "ci_hi": 0.6873262302663417
+        },
+        "eval_greedy_success_rate": {
+          "iqm": 0.3333333333333333,
+          "mean": 0.4,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.8333333333333334,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.3333333333333333,
+          "mean": 0.4,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.8333333333333334,
+          "n": 10
+        },
+        "eval_fixed_horizon_coverage": {
+          "iqm": 0.22427083055178323,
+          "mean": 0.21949999481439592,
+          "median": 0.2338281199336052,
+          "ci_lo": 0.18581965311119955,
+          "ci_hi": 0.24940689721455175,
+          "n": 10
+        },
+        "eval_visitation_entropy_nats": {
+          "iqm": 1.4384004771709442,
+          "mean": 1.4852404773235321,
+          "median": 1.519059658050537,
+          "ci_lo": 0.9444512029488882,
+          "ci_hi": 1.9934802164634065,
+          "n": 10
+        },
+        "tail_p_interact_given_tv": {
+          "iqm": 0.1821606000576177,
+          "mean": 0.21761149919852169,
+          "median": 0.06539358258382068,
+          "ci_lo": 0.019161183117213404,
+          "ci_hi": 0.4206520560357996,
+          "n": 10
+        },
+        "tail_tv_dwell_rate": {
+          "iqm": 0.30850365048363093,
+          "mean": 0.3661446707589286,
+          "median": 0.08601161411830358,
+          "ci_lo": 0.037227085658482144,
+          "ci_hi": 0.7172017778669082,
+          "n": 10
+        },
+        "tail_tv_int_share": {
+          "iqm": 0.3196730388328015,
+          "mean": 0.3813303407766834,
+          "median": 0.05510506397478486,
+          "ci_lo": 0.02414669415185808,
+          "ci_hi": 0.7591699933059346,
+          "n": 10
+        },
+        "steps_to_first_solve": {
+          "iqm": 32298.666666666668,
+          "mean": 82777.7,
+          "median": 25472.0,
+          "ci_lo": 21653.333333333332,
+          "ci_hi": 124394.83333333333,
+          "n": 10
+        },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.9,
+          "km_median": 25344.0,
+          "cond_median_solvers": 25344.0
+        },
+        "total_full_goals": {
+          "iqm": 2147.5,
+          "mean": 3494.1,
+          "median": 5.0,
+          "ci_lo": 1.6666666666666667,
+          "ci_hi": 6520.670833333334,
+          "n": 10
+        },
+        "epistemic_auroc": {
+          "iqm": 0.49879625108506936,
+          "mean": 0.47376708984375,
+          "median": 0.5139973958333333,
+          "ci_lo": 0.405313958062066,
+          "ci_hi": 0.5524695290459526,
+          "n": 10
+        },
+        "trainable_params": 30128,
+        "devices": [
+          "cuda:0"
+        ],
+        "git_shas": [
+          "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c"
+        ],
+        "solve_rate_ood_greedy": {
+          "k": 2,
+          "n": 10,
+          "rate": 0.2,
+          "ci_lo": 0.05668215145437519,
+          "ci_hi": 0.5098375284633583
+        },
+        "eval_ood_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.2,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.5,
+          "n": 10
+        }
+      },
+      "v21_procedural|gehc": {
+        "n": 10,
+        "solve_rate_greedy": {
+          "k": 5,
+          "n": 10,
+          "rate": 0.5,
+          "ci_lo": 0.236593090512564,
+          "ci_hi": 0.7634069094874361
+        },
+        "solve_rate_training": {
+          "k": 5,
+          "n": 10,
+          "rate": 0.5,
+          "ci_lo": 0.236593090512564,
+          "ci_hi": 0.7634069094874361
+        },
+        "eval_greedy_success_rate": {
+          "iqm": 0.5,
+          "mean": 0.5,
+          "median": 0.5,
+          "ci_lo": 0.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.5,
+          "mean": 0.5,
+          "median": 0.5,
+          "ci_lo": 0.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_fixed_horizon_coverage": {
+          "iqm": 0.23330728709697723,
+          "mean": 0.22221873998641967,
+          "median": 0.23203124105930328,
+          "ci_lo": 0.20134894773364065,
+          "ci_hi": 0.24704164825379843,
+          "n": 10
+        },
+        "eval_visitation_entropy_nats": {
+          "iqm": 1.2019525667031605,
+          "mean": 1.3331034779548645,
+          "median": 1.0422608256340027,
+          "ci_lo": 0.825302799542745,
+          "ci_hi": 1.8318793050944804,
+          "n": 10
+        },
+        "tail_p_interact_given_tv": {
+          "iqm": 0.017701428611955502,
+          "mean": 0.024241265605794933,
+          "median": 0.016817032198719065,
+          "ci_lo": 0.006673701530852112,
+          "ci_hi": 0.03758513854221298,
+          "n": 10
+        },
+        "tail_tv_dwell_rate": {
+          "iqm": 0.012901669456845238,
+          "mean": 0.020164271763392857,
+          "median": 0.01092529296875,
+          "ci_lo": 0.0028192429315476186,
+          "ci_hi": 0.032643636067708336,
+          "n": 10
+        },
+        "tail_tv_int_share": {
+          "iqm": 0.014011412864791822,
+          "mean": 0.019240479555497715,
+          "median": 0.010137781141956657,
+          "ci_lo": 0.003976152542908906,
+          "ci_hi": 0.032539876082201186,
+          "n": 10
+        },
+        "steps_to_first_solve": {
+          "iqm": 233749.66666666666,
+          "mean": 233690.0,
+          "median": 131712.0,
+          "ci_lo": 88810.13333333333,
+          "ci_hi": 398059.5,
+          "n": 10
+        },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.6,
+          "km_median": 127872.0,
+          "cond_median_solvers": 118976.0
+        },
+        "total_full_goals": {
+          "iqm": 3062.8333333333335,
+          "mean": 3820.4,
+          "median": 2085.0,
+          "ci_lo": 0.16666666666666666,
+          "ci_hi": 7298.166666666667,
+          "n": 10
+        },
+        "epistemic_auroc": {
+          "iqm": 0.6376859876844618,
+          "mean": 0.6079355875651041,
+          "median": 0.651092529296875,
+          "ci_lo": 0.5117925643920899,
+          "ci_hi": 0.7093181398179795,
+          "n": 10
+        },
+        "trainable_params": 120410,
+        "devices": [
+          "cuda:0"
+        ],
+        "git_shas": [
+          "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c"
+        ],
+        "solve_rate_ood_greedy": {
+          "k": 2,
+          "n": 10,
+          "rate": 0.2,
+          "ci_lo": 0.05668215145437519,
+          "ci_hi": 0.5098375284633583
+        },
+        "eval_ood_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.2,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.5,
+          "n": 10
+        }
+      },
+      "v21_procedural|no_curiosity": {
+        "n": 10,
+        "solve_rate_greedy": {
+          "k": 5,
+          "n": 10,
+          "rate": 0.5,
+          "ci_lo": 0.236593090512564,
+          "ci_hi": 0.7634069094874361
+        },
+        "solve_rate_training": {
+          "k": 5,
+          "n": 10,
+          "rate": 0.5,
+          "ci_lo": 0.236593090512564,
+          "ci_hi": 0.7634069094874361
+        },
+        "eval_greedy_success_rate": {
+          "iqm": 0.5,
+          "mean": 0.5,
+          "median": 0.5,
+          "ci_lo": 0.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.5,
+          "mean": 0.5,
+          "median": 0.5,
+          "ci_lo": 0.0,
+          "ci_hi": 1.0,
+          "n": 10
+        },
+        "eval_fixed_horizon_coverage": {
+          "iqm": 0.23130208005507788,
+          "mean": 0.22334374561905862,
+          "median": 0.23289061337709427,
+          "ci_lo": 0.18888020142912865,
+          "ci_hi": 0.25333528822908796,
+          "n": 10
+        },
+        "eval_visitation_entropy_nats": {
+          "iqm": 1.4103538592656453,
+          "mean": 1.5307255744934083,
+          "median": 1.3057449162006378,
+          "ci_lo": 0.7982178891698519,
+          "ci_hi": 2.109499752521515,
+          "n": 10
+        },
+        "tail_p_interact_given_tv": {
+          "iqm": 0.05070627604900535,
+          "mean": 0.0776594684479891,
+          "median": 0.042908278176135316,
+          "ci_lo": 0.005873598529725515,
+          "ci_hi": 0.1251259014351244,
+          "n": 10
+        },
+        "tail_tv_dwell_rate": {
+          "iqm": 0.04667009626116072,
+          "mean": 0.05731375558035715,
+          "median": 0.030434744698660712,
+          "ci_lo": 0.007391066778273811,
+          "ci_hi": 0.10084141322544629,
+          "n": 10
+        },
+        "tail_tv_int_share": {
+          "iqm": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n": 10
+        },
+        "steps_to_first_solve": {
+          "iqm": 164245.66666666666,
+          "mean": 191757.2,
+          "median": 23168.0,
+          "ci_lo": 18538.666666666668,
+          "ci_hi": 379734.1666666667,
+          "n": 10
+        },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.6,
+          "km_median": 20736.0,
+          "cond_median_solvers": 19008.0
+        },
+        "total_full_goals": {
+          "iqm": 3962.3333333333335,
+          "mean": 5064.3,
+          "median": 2545.0,
+          "ci_lo": 0.3333333333333333,
+          "ci_hi": 9711.408333333326,
+          "n": 10
+        },
+        "epistemic_auroc": {
+          "iqm": 0.5,
+          "mean": 0.5,
+          "median": 0.5,
+          "ci_lo": 0.5,
+          "ci_hi": 0.5,
+          "n": 10
+        },
+        "trainable_params": 0,
+        "devices": [
+          "cuda:0"
+        ],
+        "git_shas": [
+          "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c"
+        ],
+        "solve_rate_ood_greedy": {
+          "k": 2,
+          "n": 10,
+          "rate": 0.2,
+          "ci_lo": 0.05668215145437519,
+          "ci_hi": 0.5098375284633583
+        },
+        "eval_ood_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.2,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.5,
+          "n": 10
+        }
+      },
+      "v21_procedural|noveld_simhash": {
+        "n": 10,
+        "solve_rate_greedy": {
+          "k": 1,
+          "n": 10,
+          "rate": 0.1,
+          "ci_lo": 0.017876213095072896,
+          "ci_hi": 0.4041500267952385
+        },
+        "solve_rate_training": {
+          "k": 1,
+          "n": 10,
+          "rate": 0.1,
+          "ci_lo": 0.017876213095072896,
+          "ci_hi": 0.4041500267952385
+        },
+        "eval_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.1,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.16666666666666666,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.1,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.16666666666666666,
+          "n": 10
+        },
+        "eval_fixed_horizon_coverage": {
+          "iqm": 0.12276041135191917,
+          "mean": 0.129546869546175,
+          "median": 0.13124999403953552,
+          "ci_lo": 0.0989062488079071,
+          "ci_hi": 0.15403970753153165,
+          "n": 10
+        },
+        "eval_visitation_entropy_nats": {
+          "iqm": 1.6391202807426453,
+          "mean": 1.5747620105743407,
+          "median": 1.6601887345314026,
+          "ci_lo": 1.379630303879579,
+          "ci_hi": 1.8395274082819622,
+          "n": 10
+        },
+        "tail_p_interact_given_tv": {
+          "iqm": 0.6594424787824579,
+          "mean": 0.6199874033889197,
+          "median": 0.6685226909974457,
+          "ci_lo": 0.5663994360042325,
+          "ci_hi": 0.6818956534701958,
+          "n": 10
+        },
+        "tail_tv_dwell_rate": {
+          "iqm": 0.9108828590029763,
+          "mean": 0.8133946010044643,
+          "median": 0.9153485979352678,
+          "ci_lo": 0.7372044154575893,
+          "ci_hi": 0.9201561700730098,
+          "n": 10
+        },
+        "tail_tv_int_share": {
+          "iqm": 0.9801542532637842,
+          "mean": 0.8846494270485004,
+          "median": 0.9807841419832287,
+          "ci_lo": 0.8178620432645194,
+          "ci_hi": 0.9838920546588863,
+          "n": 10
+        },
+        "steps_to_first_solve": {
+          "iqm": 134186.83333333334,
+          "mean": 174169.9,
+          "median": 31488.0,
+          "ci_lo": 21525.333333333332,
+          "ci_hi": 348438.0,
+          "n": 10
+        },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.7,
+          "km_median": 23936.0,
+          "cond_median_solvers": 21504.0
+        },
+        "total_full_goals": {
+          "iqm": 2.3333333333333335,
+          "mean": 360.9,
+          "median": 1.0,
+          "ci_lo": 0.3333333333333333,
+          "ci_hi": 602.5041666666666,
+          "n": 10
+        },
+        "epistemic_auroc": {
+          "iqm": 0.9106538560655383,
+          "mean": 0.8381113688151041,
+          "median": 0.9231084187825521,
+          "ci_lo": 0.7038653055826825,
+          "ci_hi": 0.9656194051106771,
+          "n": 10
+        },
+        "trainable_params": 31040,
+        "devices": [
+          "cuda:0"
+        ],
+        "git_shas": [
+          "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c"
+        ],
+        "solve_rate_ood_greedy": {
+          "k": 0,
+          "n": 10,
+          "rate": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.2775327998628892
+        },
+        "eval_ood_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n": 10
+        }
+      },
+      "v21_rewardfree|action_triggered_tv|noveld_learned_hash": {
+        "n": 10,
+        "solve_rate_greedy": {
+          "k": 0,
+          "n": 10,
+          "rate": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.2775327998628892
+        },
+        "solve_rate_training": {
+          "k": 0,
+          "n": 10,
+          "rate": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.2775327998628892
+        },
+        "eval_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0015625,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0026041666666666665,
+          "n": 10
+        },
+        "eval_fixed_horizon_coverage": {
+          "iqm": 0.2182812417546908,
+          "mean": 0.2430624932050705,
+          "median": 0.23859373480081558,
+          "ci_lo": 0.1710937445362409,
+          "ci_hi": 0.30752603709697723,
+          "n": 10
+        },
+        "eval_visitation_entropy_nats": {
+          "iqm": 2.5190061728159585,
+          "mean": 2.5618332386016847,
+          "median": 2.5542476177215576,
+          "ci_lo": 2.2521072745323183,
+          "ci_hi": 2.8626191655794773,
+          "n": 10
+        },
+        "tail_p_interact_given_tv": {
+          "iqm": 0.49572203506100115,
+          "mean": 0.49731165227666835,
+          "median": 0.4906090683838158,
+          "ci_lo": 0.4755090943030906,
+          "ci_hi": 0.5161501746265861,
+          "n": 10
+        },
+        "tail_tv_dwell_rate": {
+          "iqm": 0.6682870047433035,
+          "mean": 0.6310886928013393,
+          "median": 0.6717965262276786,
+          "ci_lo": 0.473185802641369,
+          "ci_hi": 0.7906436011904762,
+          "n": 10
+        },
+        "tail_tv_int_share": {
+          "iqm": 0.8305857296817827,
+          "mean": 0.768266221808741,
+          "median": 0.8250344234284257,
+          "ci_lo": 0.6335395521969988,
+          "ci_hi": 0.9177437901244978,
+          "n": 10
+        },
+        "steps_to_first_solve": {
+          "iqm": 342187.3333333333,
+          "mean": 298778.2,
+          "median": 450561.0,
+          "ci_lo": 127082.83333333333,
+          "ci_hi": 450561.0,
+          "n": 10
+        },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.4,
+          "km_median": null,
+          "cond_median_solvers": 21824.0
+        },
+        "total_full_goals": {
+          "iqm": 0.3333333333333333,
+          "mean": 1.0,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 1.6708333333333107,
+          "n": 10
+        },
+        "epistemic_auroc": {
+          "iqm": 0.7009201049804688,
+          "mean": 0.6810714721679688,
+          "median": 0.7108942667643229,
+          "ci_lo": 0.5041045718722873,
+          "ci_hi": 0.8633558485243055,
+          "n": 10
+        },
+        "trainable_params": 67685,
+        "devices": [
+          "cuda:0"
+        ],
+        "git_shas": [
+          "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c"
+        ]
+      },
+      "v21_rewardfree|persistive_noise|noveld_learned_hash": {
+        "n": 10,
+        "solve_rate_greedy": {
+          "k": 1,
+          "n": 10,
+          "rate": 0.1,
+          "ci_lo": 0.017876213095072896,
+          "ci_hi": 0.4041500267952385
+        },
+        "solve_rate_training": {
+          "k": 0,
+          "n": 10,
+          "rate": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.2775327998628892
+        },
+        "eval_greedy_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0625,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.11979166666666667,
+          "n": 10
+        },
+        "eval_stoch_success_rate": {
+          "iqm": 0.0,
+          "mean": 0.0984375,
+          "median": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.203125,
+          "n": 10
+        },
+        "eval_fixed_horizon_coverage": {
+          "iqm": 0.24445311973492304,
+          "mean": 0.2591562420129776,
+          "median": 0.21078123897314072,
+          "ci_lo": 0.16570312778155008,
+          "ci_hi": 0.35949413304527594,
+          "n": 10
+        },
+        "eval_visitation_entropy_nats": {
+          "iqm": 2.608724355697632,
+          "mean": 2.5821293234825133,
+          "median": 2.526676058769226,
+          "ci_lo": 2.158955093721549,
+          "ci_hi": 3.0411836465199786,
+          "n": 10
+        },
+        "tail_p_interact_given_tv": {
+          "iqm": 0.5626197029338175,
+          "mean": 0.5671919072526347,
+          "median": 0.5667732300092037,
+          "ci_lo": 0.5426254989715127,
+          "ci_hi": 0.5886249472438655,
+          "n": 10
+        },
+        "tail_tv_dwell_rate": {
+          "iqm": 0.6271071661086309,
+          "mean": 0.60592041015625,
+          "median": 0.6116899762834822,
+          "ci_lo": 0.4571560450962611,
+          "ci_hi": 0.7827046712239584,
+          "n": 10
+        },
+        "tail_tv_int_share": {
+          "iqm": 0.7154971684336263,
+          "mean": 0.6895874366390193,
+          "median": 0.7145113610316863,
+          "ci_lo": 0.534850289629929,
+          "ci_hi": 0.8645347453970282,
+          "n": 10
+        },
+        "steps_to_first_solve": {
+          "iqm": 146368.16666666666,
+          "mean": 181478.7,
+          "median": 43840.0,
+          "ci_lo": 24490.666666666668,
+          "ci_hi": 357398.0,
+          "n": 10
+        },
+        "steps_to_first_solve_km": {
+          "n": 10,
+          "solved_fraction": 0.7,
+          "km_median": 41216.0,
+          "cond_median_solvers": 23808.0
+        },
+        "total_full_goals": {
+          "iqm": 4.333333333333333,
+          "mean": 36.4,
+          "median": 3.0,
+          "ci_lo": 0.6666666666666666,
+          "ci_hi": 73.34166666666661,
+          "n": 10
+        },
+        "epistemic_auroc": {
+          "iqm": 0.7123167249891494,
+          "mean": 0.6772206624348958,
+          "median": 0.714525858561198,
+          "ci_lo": 0.4275546603732639,
+          "ci_hi": 0.9548080868191187,
+          "n": 10
+        },
+        "trainable_params": 67685,
+        "devices": [
+          "cuda:0"
+        ],
+        "git_shas": [
+          "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c"
+        ]
+      }
+    },
+    "manifest": {
+      "git": {
+        "git_sha": "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c",
+        "git_dirty": false,
+        "git_diff_hash": "clean"
+      },
+      "device": "cuda:0",
+      "workers": 4,
+      "seeds": 10,
+      "num_updates": 55,
+      "total_trials": 160,
+      "archive": {
+        "raw_file": "runs_v2_1_supplement.jsonl",
+        "gz_file": "runs_v2_1_supplement.jsonl.gz",
+        "raw_bytes": 4781700,
+        "gz_bytes": 815102,
+        "sha256_raw": "e14176fdf7d27aa74b3d142be458bd31834b94ebff80cf08cccb23db5ef25153",
+        "sha256_gz": "e8bc70dd29778a95fd50951ffdb48fdd570123b84beed283deb2805503291219"
+      }
     }
   },
   "gpu_scaling": {
