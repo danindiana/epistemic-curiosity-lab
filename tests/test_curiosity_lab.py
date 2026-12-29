@@ -164,7 +164,9 @@ def test_env_regimes_gpu_step_and_reset(regime: str) -> None:
         assert probe is None
 
 
-@pytest.mark.parametrize("method", (*ALL_METHODS, "constant_bonus", "noveld_learned_hash"))
+@pytest.mark.parametrize(
+    "method", (*ALL_METHODS, "constant_bonus", "noveld_learned_hash", "shuffled_gehc_geo")
+)
 def test_all_curiosity_mechanisms_forward_and_update(method: str) -> None:
     cfg = MechanismConfig(obs_dim=48, num_actions=5, hidden_dim=64)
     mod = build_curiosity_module(method, cfg).to(DEVICE)
@@ -375,10 +377,11 @@ def test_gehc_all_ablation_modes() -> None:
 
 
 def test_procedural_layout_seed_parity_and_tv_distance() -> None:
-    """R2-1.1 & R2-14.4: train/eval/probe share identical walls & tv_pos via layout_seed,
-    and every procedural TV candidate stays at Chebyshev distance >= 3 from start (1,1).
+    """R2-1.1, R2-14.4, R3-6.1: train/eval/probe share identical walls & tv_pos via layout_seed,
+    and every procedural TV 3x3 zone excludes start (1,1), row 1, and all 4 doorways.
     """
-    for s in range(10):
+    doorways = ((3, 6), (6, 3), (6, 9), (9, 6))
+    for s in range(15):
         e_train = CurioMazeGPU(
             EnvConfig(regime="action_triggered_tv", num_envs=8, randomize_layout=True, layout_seed=s, seed=s + 1000),
             device=DEVICE,
@@ -389,8 +392,13 @@ def test_procedural_layout_seed_parity_and_tv_distance() -> None:
         )
         assert torch.equal(e_train.walls, e_eval.walls)
         assert e_train.tv_pos == e_eval.tv_pos
-        cheb = max(abs(e_train.tv_pos[0] - 1), abs(e_train.tv_pos[1] - 1))
-        assert cheb >= 3, f"TV {e_train.tv_pos} too close to start (1,1): Chebyshev={cheb}"
+        tr, tc = e_train.tv_pos
+        assert max(abs(tr - 1), abs(tc - 1)) >= 2, f"TV zone touches start (1,1): {e_train.tv_pos}"
+        assert tr >= 3, f"TV zone touches row 1 corridor: {e_train.tv_pos}"
+        for dr, dc in doorways:
+            assert max(abs(tr - dr), abs(tc - dc)) >= 2, (
+                f"TV zone {e_train.tv_pos} overlaps doorway {(dr, dc)}!"
+            )
 
         # Probe must succeed (internal assert enforces 100% negative TV trigger & 0% wall starts)
         probe = e_train.sample_offpolicy_diagnostic_batch(n_per_class=64, seed=s + 9000)
@@ -399,7 +407,7 @@ def test_procedural_layout_seed_parity_and_tv_distance() -> None:
 
 
 def test_terminate_on_goal_false_never_resets() -> None:
-    """R2-3.1: fixed-horizon eval with terminate_on_goal=False must never reset on goal."""
+    """R2-3.1 & R3-2.1: terminate_on_goal=False and goal_enabled=False never reset on goal."""
     env = CurioMazeGPU(
         EnvConfig(regime="clean_sparse", num_envs=4, max_steps=200, terminate_on_goal=False, seed=0),
         device=DEVICE,
@@ -407,14 +415,69 @@ def test_terminate_on_goal_false_never_resets() -> None:
     env.row[:] = 11
     env.col[:] = 10
     env.has_key[:] = True
-    # Step RIGHT onto Goal (11,11) WITH key: reward=+1.0, reached_full_goal=True, done=False!
     _, rew, done, info = env.step(torch.full((4,), 3, dtype=torch.long, device=DEVICE))
     assert torch.all(rew == 1.0)
     assert bool(info["reached_full_goal"].all().item())
     assert not bool(done.any().item()), "terminate_on_goal=False must NOT reset on goal!"
     assert bool((env.row == 11).all().item() and (env.col == 11).all().item())
-    # Run remaining 198 steps: still no reset until step 200 truncation
     for _ in range(198):
         _, _, d2, _ = env.step(torch.full((4,), 4, dtype=torch.long, device=DEVICE))
         assert not bool(d2.any().item())
     env.assert_no_wall_violations()
+
+    # Goal-free mode (R3-2.1): zero extrinsic reward AND zero termination
+    env_gf = CurioMazeGPU(
+        EnvConfig(regime="clean_sparse", num_envs=4, max_steps=200, terminate_on_goal=False, goal_enabled=False, seed=0),
+        device=DEVICE,
+    )
+    env_gf.row[:] = 11
+    env_gf.col[:] = 10
+    env_gf.has_key[:] = True
+    _, rew_gf, done_gf, info_gf = env_gf.step(torch.full((4,), 3, dtype=torch.long, device=DEVICE))
+    assert torch.all(rew_gf == 0.0)
+    assert not bool(info_gf["reached_full_goal"].any().item())
+    assert not bool(done_gf.any().item())
+
+
+def test_cpu_thread_pinning_and_separate_int_critic() -> None:
+    """R3-1.1, R3-1.2, R3-5.2, R3-5.3: run_experiment pins cpu_threads identically regardless
+    of caller thread count, logs value losses, and supports separate_int_critic=True.
+    """
+    cfg = PPOConfig(
+        method="icm",
+        regime="action_triggered_tv",
+        seed=7,
+        num_envs=32,
+        rollout_steps=16,
+        num_updates=2,
+        minibatch_size=128,
+        obs_rms_warmup_steps=1,
+        eval_episodes=8,
+        cpu_threads=2,
+    )
+    torch.set_num_threads(1)
+    s1 = run_experiment(cfg, device=DEVICE)["summary"]
+    torch.set_num_threads(4)
+    s2 = run_experiment(cfg, device=DEVICE)["summary"]
+    assert s1["cpu_threads"] == 2 and s2["cpu_threads"] == 2
+    assert s1["total_full_goals"] == s2["total_full_goals"]
+    assert s1["epistemic_auroc_mean"] == s2["epistemic_auroc_mean"]
+    assert "tail_v_loss_int" in s1 and "tail_v_loss_ext" in s1 and "eval_pre_goal_coverage" in s1
+
+    # Verify separate_int_critic=True & shuffled_gehc_geo run cleanly
+    s_sep = run_experiment(
+        PPOConfig(
+            method="shuffled_gehc_geo",
+            regime="persistive_noise",
+            seed=0,
+            num_envs=32,
+            rollout_steps=16,
+            num_updates=2,
+            minibatch_size=128,
+            obs_rms_warmup_steps=1,
+            eval_episodes=8,
+            separate_int_critic=True,
+        ),
+        device=DEVICE,
+    )["summary"]
+    assert math.isfinite(s_sep["tail_v_loss_int"]) and math.isfinite(s_sep["eval_fixed_horizon_coverage"])

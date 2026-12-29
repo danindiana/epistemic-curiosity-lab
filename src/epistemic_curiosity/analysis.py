@@ -222,6 +222,15 @@ def _summarize_cell(runs: list[dict[str, Any]]) -> dict[str, Any]:
     if ood_vals:
         out["solve_rate_ood_greedy"] = wilson_ci(k_ood, len(ood_vals))
         out["eval_ood_greedy_success_rate"] = iqm_bootstrap(ood_vals)
+    v_int_vals = [float(r["summary"]["tail_v_loss_int"]) for r in runs if "tail_v_loss_int" in r["summary"]]
+    if v_int_vals:
+        out["tail_v_loss_int"] = iqm_bootstrap(v_int_vals)
+    v_ext_vals = [float(r["summary"]["tail_v_loss_ext"]) for r in runs if "tail_v_loss_ext" in r["summary"]]
+    if v_ext_vals:
+        out["tail_v_loss_ext"] = iqm_bootstrap(v_ext_vals)
+    pre_goal_vals = [float(r["summary"]["eval_pre_goal_coverage"]) for r in runs if "eval_pre_goal_coverage" in r["summary"]]
+    if pre_goal_vals:
+        out["eval_pre_goal_coverage"] = iqm_bootstrap(pre_goal_vals)
     return out
 
 
@@ -274,8 +283,9 @@ def summarize_v2_all(results_dir: pathlib.Path) -> dict[str, Any]:
     for regime in PRIMARY_REGIMES:
         main_table[regime] = {m: _summarize_cell(main_grp[(regime, m)]) for m in PRIMARY_METHODS}
 
-    # 1. Pre-declared primary 12-contrast Fisher family (R2-13.2)
+    # 1. Designated primary Fisher family (post hoc, 16 contrasts incl. vs no_curiosity, R2-13.2 & R3-4.2)
     primary_contrasts_spec = (
+        ("gehc", "no_curiosity"),
         ("gehc", "gamma_progress"),
         ("gehc", "ensemble_disagreement"),
         ("noveld_simhash", "noveld_oracle"),
@@ -380,18 +390,23 @@ def summarize_v2_all(results_dir: pathlib.Path) -> dict[str, Any]:
         )
     _attach_adjusted(probe_fisher)
 
-    # 4. Separate provenance-isolated v2.1 supplement aggregation (if present)
-    supp_recs = [r for r in _load_jsonl_pair(results_dir, "runs_v2_1_supplement") if r.get("ok")]
-    supp_summary: dict[str, Any] = {}
-    if supp_recs:
+    # 4. Separate provenance-isolated v2.1 and v2.2 supplement aggregations (if present)
+    def _load_supp(stem: str, manifest_name: str) -> dict[str, Any]:
+        s_recs = [r for r in _load_jsonl_pair(results_dir, stem) if r.get("ok")]
+        if not s_recs:
+            return {}
         s_grp: dict[str, list[dict[str, Any]]] = defaultdict(list)
-        for rec in supp_recs:
+        for rec in s_recs:
             parts = rec["tag"].split("|")
             s_grp["|".join(parts[:-1])].append(rec)
-        supp_summary["cells"] = {k: _summarize_cell(v) for k, v in sorted(s_grp.items())}
-        supp_manifest_p = results_dir / "manifest_v2_1_supplement.json"
-        if supp_manifest_p.exists():
-            supp_summary["manifest"] = json.loads(supp_manifest_p.read_text())
+        res_d: dict[str, Any] = {"cells": {k: _summarize_cell(v) for k, v in sorted(s_grp.items())}}
+        m_path = results_dir / manifest_name
+        if m_path.exists():
+            res_d["manifest"] = json.loads(m_path.read_text())
+        return res_d
+
+    supp_summary = _load_supp("runs_v2_1_supplement", "manifest_v2_1_supplement.json")
+    supp_v22_summary = _load_supp("runs_v2_2_supplement", "manifest_v2_2_supplement.json")
 
     sym_raw = json.loads((results_dir / "symbolic_verification.json").read_text())
     gpu_raw = (
@@ -418,6 +433,7 @@ def summarize_v2_all(results_dir: pathlib.Path) -> dict[str, Any]:
         "probes": probes_table,
         "probe_fisher_tests": probe_fisher,
         "v2_1_supplement": supp_summary,
+        "v2_2_supplement": supp_v22_summary,
         "gpu_scaling": gpu_raw,
     }
     (results_dir / "aggregated_summary.json").write_text(json.dumps(out, indent=2))

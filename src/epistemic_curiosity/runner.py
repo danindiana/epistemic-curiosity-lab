@@ -49,9 +49,12 @@ COMPACT_HISTORY_KEYS: tuple[str, ...] = (
     "tv_dwell_rate",
     "p_interact_given_tv",
     "tv_int_share",
+    "tv_signed_int_share",
     "total_full_goals",
     "epistemic_auroc",
     "policy_entropy",
+    "v_loss_ext",
+    "v_loss_int",
     "gehc_beta",
     "gehc_kl_mean",
     "gehc_prog_mean",
@@ -599,6 +602,131 @@ def run_v2_1_supplement(
     )
     archive_info = compress_and_checksum_jsonl(jsonl_path)
     (results_dir / "manifest_v2_1_supplement.json").write_text(
+        json.dumps(
+            {
+                "git": git_meta,
+                "device": device,
+                "workers": workers,
+                "seeds": seeds,
+                "num_updates": num_updates,
+                "total_trials": len(records),
+                "archive": archive_info,
+            },
+            indent=2,
+        )
+    )
+    return {"total_trials": len(records), "archive": archive_info}
+
+
+def build_v2_2_supplement_tasks(seeds: int = 10, num_updates: int = 55) -> list[tuple[str, PPOConfig]]:
+    """Build the clean v2.2 supplement resolving all Round-3 HIGH & MEDIUM items (315 trials):
+      1. Goal-free reward-free suite for ALL 11 methods (10 primary + noveld_learned_hash)
+         x 2 trap regimes x 10 seeds = 220 trials (R3-2.1, R3-3.1).
+      2. Value-interference & state-dependence controls (R3-5.1–R3-5.3):
+         - shuffled_gehc_geo x 2 regimes x 10 seeds = 20 trials
+         - separate_int_critic=True on {ensemble_disagreement, icm, gehc} on persistive_noise x 10 = 30 trials
+      3. Common-budget (192 updates) oscillator sweep across P in {128, 512, 1024} x 3 methods x 5 = 45 trials (R3-7.1).
+    """
+    tasks: list[tuple[str, PPOConfig]] = []
+    seed_list = list(range(seeds))
+
+    # 1. Clean goal-free reward-free exploration across ALL 11 methods (220 trials)
+    all_rf_methods = (*PRIMARY_METHODS, "noveld_learned_hash")
+    for regime in REWARD_FREE_REGIMES:
+        for method in all_rf_methods:
+            for s in seed_list:
+                tasks.append(
+                    (
+                        f"v22_rewardfree|{regime}|{method}|s{s}",
+                        PPOConfig(
+                            method=method,
+                            regime=regime,
+                            seed=s,
+                            num_updates=num_updates,
+                            ext_coef=0.0,
+                            int_coef=1.0,
+                        ),
+                    )
+                )
+
+    # 2A. Distribution-matched shuffled GEHC geodesic control (20 trials)
+    for regime in ("action_triggered_tv", "persistive_noise"):
+        for s in seed_list:
+            tasks.append(
+                (
+                    f"v22_shuffled|{regime}|shuffled_gehc_geo|s{s}",
+                    PPOConfig(
+                        method="shuffled_gehc_geo",
+                        regime=regime,
+                        seed=s,
+                        num_updates=num_updates,
+                    ),
+                )
+            )
+
+    # 2B. Separate intrinsic critic trunk control on persistive_noise (30 trials)
+    for method in ("ensemble_disagreement", "icm", "gehc"):
+        for s in seed_list:
+            tasks.append(
+                (
+                    f"v22_sepcritic|persistive_noise|{method}|s{s}",
+                    PPOConfig(
+                        method=method,
+                        regime="persistive_noise",
+                        seed=s,
+                        num_updates=num_updates,
+                        separate_int_critic=True,
+                    ),
+                )
+            )
+
+    # 3. Common-budget (192 updates) oscillator sweep across P in {128, 512, 1024} (45 trials)
+    for period in (128, 512, 1024):
+        for method in ("gamma_progress", "gehc", "noveld_simhash"):
+            for s in seed_list[:5]:
+                tasks.append(
+                    (
+                        f"v22_osc_192|period={period}|{method}|s{s}",
+                        PPOConfig(
+                            method=method,
+                            regime="nonstationary_oscillator",
+                            seed=s,
+                            num_updates=192,
+                            oscillator_period=period,
+                        ),
+                    )
+                )
+
+    return tasks
+
+
+def run_v2_2_supplement(
+    results_dir: pathlib.Path,
+    device: str = "cuda:0",
+    workers: int = 4,
+    seeds: int = 10,
+    num_updates: int = 55,
+    allow_dirty: bool = False,
+) -> dict[str, Any]:
+    """Run the clean single-GPU v2.2 supplemental campaign into runs_v2_2_supplement.jsonl.gz."""
+    git_meta = get_git_provenance()
+    if git_meta["git_dirty"] and not allow_dirty:
+        raise RuntimeError(
+            "Refusing to launch v2.2 supplement from a dirty source tree. "
+            "Commit source changes first or pass --allow-dirty."
+        )
+    results_dir.mkdir(parents=True, exist_ok=True)
+    tasks = build_v2_2_supplement_tasks(seeds=seeds, num_updates=num_updates)
+    jsonl_path = results_dir / "runs_v2_2_supplement.jsonl"
+    records = run_batch_jsonl(
+        tasks,
+        jsonl_path=jsonl_path,
+        device=device,
+        workers=workers,
+        progress_label="v2_2_supplement",
+    )
+    archive_info = compress_and_checksum_jsonl(jsonl_path)
+    (results_dir / "manifest_v2_2_supplement.json").write_text(
         json.dumps(
             {
                 "git": git_meta,

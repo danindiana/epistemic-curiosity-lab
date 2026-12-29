@@ -54,7 +54,8 @@ class EnvConfig:
     oscillator_period: int = 128  # global env steps (~2 PPO updates) between regime flips
     randomize_layout: bool = False  # procedural per-seed TV & pillar randomization (R3.6/R3.11)
     layout_seed: int | None = None  # separate layout RNG seed (R2-1.1); defaults to seed if None
-    terminate_on_goal: bool = True  # False for true non-terminating fixed-horizon eval (R2-3.1)
+    terminate_on_goal: bool = True  # False for non-terminating eval (R2-3.1)
+    goal_enabled: bool = True  # False for true goal-free exploration eval (R3-2.1)
     seed: int = 42
 
 
@@ -114,12 +115,12 @@ class CurioMazeGPU:
         walls_cpu = _build_four_room_layout()
         self.tv_pos = self.TV_POS
         if config.randomize_layout:
-            # Procedural per-seed variation of TV location & internal pillars (R2-1.1, R2-14.4).
-            # Every TV candidate has Chebyshev distance >= 3 from start (1,1) so the 3x3 TV zone
-            # never covers the start cell or the immediate start corridor.
+            # Procedural per-seed variation of TV location & internal pillars (R2-1.1, R3-6.1).
+            # Every TV candidate's 3x3 zone excludes start (1,1), row 1, and ALL 4 doorways
+            # (3,6), (6,3), (6,9), (9,6) so normal Room-A exits never pass through the TV zone.
             l_seed = config.layout_seed if config.layout_seed is not None else config.seed
             lay_gen = torch.Generator(device="cpu").manual_seed(l_seed + 777)
-            tv_candidates = [(4, 4), (4, 5), (5, 4), (5, 5), (5, 1), (1, 5)]
+            tv_candidates = [(4, 4), (5, 5), (5, 1), (4, 3), (3, 4)]
             self.tv_pos = tv_candidates[int(torch.randint(0, len(tv_candidates), (1,), generator=lay_gen).item())]
             # Clear default pillars and place 4 random pillars avoiding start/TV/key/goal/doors
             for pr, pc in ((3, 9), (9, 3), (9, 9), (8, 9)):
@@ -415,13 +416,17 @@ class CurioMazeGPU:
         self._wall_violation = self._wall_violation | self.walls[self.row, self.col].any()
 
         # Strictly sparse extrinsic reward: +1.0 ONLY when reaching Goal (11,11) WITH key!
-        # When terminate_on_goal=False (fixed-horizon non-terminating eval, R2-3.1), the agent
-        # records reached_full_goal without resetting back to start.
+        # When goal_enabled=False (true goal-free exploration eval, R3-2.1), the goal produces
+        # neither extrinsic reward nor termination.
         at_goal = (self.row == self.GOAL_POS[0]) & (self.col == self.GOAL_POS[1])
-        reached_full_goal = at_goal & self.has_key
+        reached_full_goal = (
+            (at_goal & self.has_key)
+            if self.cfg.goal_enabled
+            else torch.zeros_like(at_goal)
+        )
         terminated = (
             reached_full_goal
-            if self.cfg.terminate_on_goal
+            if (self.cfg.terminate_on_goal and self.cfg.goal_enabled)
             else torch.zeros_like(reached_full_goal)
         )
         ext_reward = torch.where(reached_full_goal, 1.0, 0.0)

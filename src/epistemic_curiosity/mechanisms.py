@@ -398,6 +398,10 @@ class NovelDLearnedHashModule(RNDModule):
         n_bits = cfg.simhash_bits
         self.feat_dim = cfg.feature_dim
         self.inv_enc = _mlp(cfg.obs_dim, cfg.hidden_dim, self.feat_dim, depth=2)
+        # Slow EMA copy prevents mid-episode hash-bucket drift (R3-8.2)
+        self.inv_enc_ema = copy.deepcopy(self.inv_enc)
+        for p in self.inv_enc_ema.parameters():
+            p.requires_grad_(False)
         self.inv_head = _mlp(self.feat_dim * 2, cfg.hidden_dim, cfg.num_actions, depth=1)
         self.inv_opt = torch.optim.Adam(
             list(self.inv_enc.parameters()) + list(self.inv_head.parameters()), lr=cfg.lr
@@ -411,7 +415,7 @@ class NovelDLearnedHashModule(RNDModule):
     def compute_simhash_ep_counts(
         self, obs_seq: torch.Tensor, dones_seq: torch.Tensor
     ) -> torch.Tensor:
-        """Compute per-step episodic SimHash counts in learned inverse-dynamics space phi(s)."""
+        """Compute per-step episodic SimHash counts in slow-EMA inverse-dynamics space phi(s)."""
         T, B, _ = obs_seq.shape
         if self._ep_table is None or self._ep_table.shape[0] != B or self._ep_table.device != obs_seq.device:
             self._ep_table = torch.zeros((B, self._table_size), dtype=torch.int32, device=obs_seq.device)
@@ -419,7 +423,7 @@ class NovelDLearnedHashModule(RNDModule):
         counts = torch.zeros((T, B), dtype=torch.int32, device=obs_seq.device)
         for t in range(T):
             norm_s = self.obs_rms.normalize(obs_seq[t])
-            phi = self.inv_enc(norm_s)
+            phi = self.inv_enc_ema(norm_s)
             phi_centered = phi - phi.mean(dim=-1, keepdim=True)
             bits = (phi_centered @ self.hash_proj > 0.0).long()
             bucket = (bits * self.bit_weights).sum(dim=-1)
@@ -469,6 +473,9 @@ class NovelDLearnedHashModule(RNDModule):
             list(self.inv_enc.parameters()) + list(self.inv_head.parameters()), 5.0
         )
         self.inv_opt.step()
+        with torch.no_grad():
+            for p_ema, p_cur in zip(self.inv_enc_ema.parameters(), self.inv_enc.parameters()):
+                p_ema.mul_(0.99).add_(p_cur, alpha=0.01)
         return {
             "curiosity_loss": float(rnd_out["curiosity_loss"] + inv_loss.item()),
             "inv_loss": float(inv_loss.item()),
@@ -1148,6 +1155,34 @@ class GEHCModule(BaseCuriosityModule):
         }
 
 
+class ShuffledGEHCGeoModule(GEHCModule):
+    """Distribution-matched shuffled control for GEHC geodesic shift (review R3-5.1).
+
+    Computes the exact GEHC geodesic-only reward (gehc_progress_mode='none'), then randomly
+    permutes it across the batch each rollout — preserving exact reward magnitude, variance,
+    and intrinsic value-loss pressure while destroying state-transition dependence.
+    """
+
+    name = "shuffled_gehc_geo"
+
+    def __init__(self, cfg: MechanismConfig) -> None:
+        c = copy.copy(cfg)
+        c.gehc_progress_mode = "none"
+        super().__init__(c)
+
+    @torch.no_grad()
+    def compute_intrinsic_reward(
+        self,
+        obs: torch.Tensor,
+        actions: torch.Tensor,
+        next_obs: torch.Tensor,
+        ep_visit_counts: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, dict[str, float]]:
+        reward, diag = super().compute_intrinsic_reward(obs, actions, next_obs, ep_visit_counts)
+        perm = torch.randperm(reward.shape[0], device=reward.device)
+        return reward[perm], diag
+
+
 def build_curiosity_module(
     method: str, cfg: MechanismConfig | None = None, **overrides: Any
 ) -> BaseCuriosityModule:
@@ -1161,6 +1196,7 @@ def build_curiosity_module(
     registry: dict[str, type[BaseCuriosityModule]] = {
         "no_curiosity": NoCuriosityModule,
         "constant_bonus": ConstantBonusModule,
+        "shuffled_gehc_geo": ShuffledGEHCGeoModule,
         "icm": ICMModule,
         "rnd": RNDModule,
         "noveld": NovelDModule,

@@ -100,14 +100,23 @@ class PPOConfig:
     randomize_layout: bool = False
     obs_rms_warmup_steps: int = 8  # 8 * 128 = 1024 random samples before Rollout 1 (§2.8)
     eval_episodes: int = 64
+    cpu_threads: int = 2  # explicit thread pinning for cross-host reproducibility (R3-1.1)
+    separate_int_critic: bool = False  # decouple V_int trunk from policy/V_ext trunk (R3-5.2)
     mech_overrides: dict[str, Any] | None = None
 
 
 class DualHeadActorCritic(nn.Module):
-    """Shared trunk with policy logits, extrinsic value head, and intrinsic value head."""
+    """Actor-critic with optional decoupled intrinsic value trunk (R3-5.2)."""
 
-    def __init__(self, obs_dim: int, num_actions: int, hidden_dim: int = 128) -> None:
+    def __init__(
+        self,
+        obs_dim: int,
+        num_actions: int,
+        hidden_dim: int = 128,
+        separate_int_critic: bool = False,
+    ) -> None:
         super().__init__()
+        self.separate_int_critic = separate_int_critic
         self.trunk = nn.Sequential(
             nn.Linear(obs_dim, hidden_dim),
             nn.LayerNorm(hidden_dim),
@@ -115,6 +124,18 @@ class DualHeadActorCritic(nn.Module):
             nn.Linear(hidden_dim, hidden_dim),
             nn.LayerNorm(hidden_dim),
             nn.Tanh(),
+        )
+        self.trunk_int = (
+            nn.Sequential(
+                nn.Linear(obs_dim, hidden_dim),
+                nn.LayerNorm(hidden_dim),
+                nn.Tanh(),
+                nn.Linear(hidden_dim, hidden_dim),
+                nn.LayerNorm(hidden_dim),
+                nn.Tanh(),
+            )
+            if separate_int_critic
+            else None
         )
         self.actor = nn.Linear(hidden_dim, num_actions)
         self.critic_ext = nn.Linear(hidden_dim, 1)
@@ -130,7 +151,8 @@ class DualHeadActorCritic(nn.Module):
 
     def forward(self, obs: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         h = self.trunk(obs)
-        return self.actor(h), self.critic_ext(h).squeeze(-1), self.critic_int(h).squeeze(-1)
+        h_int = self.trunk_int(obs) if self.trunk_int is not None else h
+        return self.actor(h), self.critic_ext(h).squeeze(-1), self.critic_int(h_int).squeeze(-1)
 
     def get_action_and_values(
         self, obs: torch.Tensor, action: torch.Tensor | None = None
@@ -239,14 +261,15 @@ def evaluate_policy_heldout(
     cfg: PPOConfig,
     device: torch.device,
 ) -> dict[str, float]:
-    """Run held-out evaluation episodes separated from training (R3.3, R4.8, R2-1.1, R2-3.1).
+    """Run held-out evaluation episodes separated from training (R3.3, R4.8, R2-1.1, R3-2.1).
 
     Evaluates:
-      1. Greedy policy success rate on the MATCHED training layout (1 episode per env).
-      2. Stochastic policy success rate & TRUE non-terminating fixed-horizon coverage
-         (terminate_on_goal=False, 200 continuous steps without goal resets!).
-      3. When randomize_layout=True, also runs an explicit zero-shot OOD layout transfer pass
-         on a distinct held-out layout_seed so in-distribution vs. OOD generalization are separated.
+      1. Greedy policy success rate on the MATCHED training layout (resetting on goal).
+      2. Stochastic policy success rate & pre-goal exploration coverage (unique cells up to
+         first goal visit, R3-2.2).
+      3. TRUE goal-free exploration coverage & visitation entropy (goal_enabled=False,
+         terminate_on_goal=False, 200 continuous steps with zero reward & zero reset, R3-2.1).
+      4. When randomize_layout=True, an explicit zero-shot OOD layout transfer pass.
     """
     n_eval = max(1, cfg.eval_episodes)
     in_dist_layout_seed = cfg.seed if cfg.randomize_layout else None
@@ -254,6 +277,7 @@ def evaluate_policy_heldout(
     def _run_eval_pass(
         greedy: bool,
         terminate_on_goal: bool,
+        goal_enabled: bool,
         layout_seed: int | None,
         dyn_seed_offset: int,
     ) -> dict[str, float]:
@@ -269,6 +293,7 @@ def evaluate_policy_heldout(
                 randomize_layout=cfg.randomize_layout,
                 layout_seed=layout_seed,
                 terminate_on_goal=terminate_on_goal,
+                goal_enabled=goal_enabled,
                 seed=cfg.seed + dyn_seed_offset,
             ),
             device=device,
@@ -278,6 +303,7 @@ def evaluate_policy_heldout(
         cell_counts = torch.zeros(
             (n_eval, eval_env.GRID_SIZE * eval_env.GRID_SIZE), dtype=torch.float32, device=device
         )
+        pre_goal_counts = torch.zeros_like(cell_counts)
         tv_in = 0
         tv_trig = 0
         batch_idx = torch.arange(n_eval, device=device)
@@ -289,6 +315,8 @@ def evaluate_policy_heldout(
             else:
                 action = Categorical(logits=logits).sample()
             _, _, _, info = eval_env.step(action)
+            not_yet_solved = ~solved_once
+            pre_goal_counts[batch_idx, info["cell_id"]] += not_yet_solved.float()
             solved_once = solved_once | info["reached_full_goal"]
             cell_counts[batch_idx, info["cell_id"]] += 1.0
             tv_in += int(info["in_tv_zone"].to(torch.int32).sum().item())
@@ -297,32 +325,51 @@ def evaluate_policy_heldout(
 
         eval_env.assert_no_wall_violations()
         unique_cov = (cell_counts > 0).float().sum(dim=-1) / float(eval_env.navigable_count)
+        pre_goal_cov = (pre_goal_counts > 0).float().sum(dim=-1) / float(eval_env.navigable_count)
         probs = cell_counts / cell_counts.sum(dim=-1, keepdim=True).clamp_min(1.0)
         ent = -(probs * torch.log(probs.clamp_min(1e-12))).sum(dim=-1)
         return {
             "success_rate": float(solved_once.float().mean().item()),
             "fixed_horizon_coverage": float(unique_cov.mean().item()),
+            "pre_goal_coverage": float(pre_goal_cov.mean().item()),
             "visitation_entropy_nats": float(ent.mean().item()),
             "p_interact_given_tv": float(tv_trig / max(1, tv_in)),
         }
 
     greedy_res = _run_eval_pass(
-        greedy=True, terminate_on_goal=True, layout_seed=in_dist_layout_seed, dyn_seed_offset=50001
+        greedy=True,
+        terminate_on_goal=True,
+        goal_enabled=True,
+        layout_seed=in_dist_layout_seed,
+        dyn_seed_offset=50001,
     )
     stoch_res = _run_eval_pass(
-        greedy=False, terminate_on_goal=False, layout_seed=in_dist_layout_seed, dyn_seed_offset=60001
+        greedy=False,
+        terminate_on_goal=True,
+        goal_enabled=True,
+        layout_seed=in_dist_layout_seed,
+        dyn_seed_offset=60001,
+    )
+    goalfree_res = _run_eval_pass(
+        greedy=False,
+        terminate_on_goal=False,
+        goal_enabled=False,
+        layout_seed=in_dist_layout_seed,
+        dyn_seed_offset=65001,
     )
     out = {
         "eval_greedy_success_rate": greedy_res["success_rate"],
         "eval_stoch_success_rate": stoch_res["success_rate"],
-        "eval_fixed_horizon_coverage": stoch_res["fixed_horizon_coverage"],
-        "eval_visitation_entropy_nats": stoch_res["visitation_entropy_nats"],
-        "eval_p_interact_given_tv": stoch_res["p_interact_given_tv"],
+        "eval_pre_goal_coverage": stoch_res["pre_goal_coverage"],
+        "eval_fixed_horizon_coverage": goalfree_res["fixed_horizon_coverage"],
+        "eval_visitation_entropy_nats": goalfree_res["visitation_entropy_nats"],
+        "eval_p_interact_given_tv": goalfree_res["p_interact_given_tv"],
     }
     if cfg.randomize_layout:
         ood_res = _run_eval_pass(
             greedy=True,
             terminate_on_goal=True,
+            goal_enabled=True,
             layout_seed=cfg.seed + 99999,
             dyn_seed_offset=70001,
         )
@@ -332,6 +379,8 @@ def evaluate_policy_heldout(
 
 def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
     """Run a single GPU-accelerated PPO + Curiosity training & held-out evaluation trial."""
+    # Explicit CPU thread pinning guarantees identical trajectories across workers & standalone calls (R3-1.1)
+    torch.set_num_threads(cfg.cpu_threads)
     dev = torch.device(device)
     if dev.type == "cuda":
         torch.cuda.set_device(dev)
@@ -393,7 +442,12 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
         warm_env.assert_no_wall_violations()
         curiosity.warmup_obs_rms(torch.cat(warm_chunks, dim=0))
 
-    agent = DualHeadActorCritic(env.OBS_DIM, env.NUM_ACTIONS, hidden_dim=cfg.hidden_dim).to(dev)
+    agent = DualHeadActorCritic(
+        env.OBS_DIM,
+        env.NUM_ACTIONS,
+        hidden_dim=cfg.hidden_dim,
+        separate_int_critic=cfg.separate_int_critic,
+    ).to(dev)
     optimizer = torch.optim.Adam(agent.parameters(), lr=cfg.lr, eps=1e-5)
     int_scaler = RunningReturnScaler(cfg.num_envs, cfg.gamma_int, dev)
 
@@ -547,6 +601,9 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
 
         n_samples = b_obs.shape[0]
         ent_sum = 0.0
+        v_ext_sum = 0.0
+        v_int_sum = 0.0
+        pg_sum = 0.0
         ent_count = 0
         for _ in range(cfg.ppo_epochs):
             perm = torch.randperm(n_samples, device=dev)
@@ -579,8 +636,14 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
                 nn.utils.clip_grad_norm_(agent.parameters(), cfg.max_grad_norm)
                 optimizer.step()
                 ent_sum += float(ent_loss.item())
+                v_ext_sum += float(v_loss_ext.item())
+                v_int_sum += float(v_loss_int.item())
+                pg_sum += float(pg_loss.item())
                 ent_count += 1
         last_ent = ent_sum / max(1, ent_count)
+        last_v_ext = v_ext_sum / max(1, ent_count)
+        last_v_int = v_int_sum / max(1, ent_count)
+        last_pg = pg_sum / max(1, ent_count)
 
         cov = env.coverage_stats()
         rec: dict[str, float] = {
@@ -596,6 +659,9 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
             "total_full_goals": float(total_full_goals),
             "epistemic_auroc": float(auroc_val) if auroc_val is not None else -1.0,
             "policy_entropy": last_ent,
+            "v_loss_ext": last_v_ext,
+            "v_loss_int": last_v_int,
+            "pg_loss": last_pg,
         }
         rec.update(int_diag)
         rec.update(curiosity_update_metrics)
@@ -605,10 +671,11 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
         torch.cuda.synchronize(dev)
     elapsed_s = time.perf_counter() - t_start
 
-    # Separate held-out evaluation pass (R3.3, R4.8)
+    # Separate held-out evaluation pass (R3.3, R4.8, R3-2.1)
     eval_metrics = evaluate_policy_heldout(agent, cfg, dev) if cfg.eval_episodes > 0 else {
         "eval_greedy_success_rate": 0.0,
         "eval_stoch_success_rate": 0.0,
+        "eval_pre_goal_coverage": 0.0,
         "eval_fixed_horizon_coverage": 0.0,
         "eval_visitation_entropy_nats": 0.0,
         "eval_p_interact_given_tv": 0.0,
@@ -625,6 +692,7 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
         "solved_training": bool(total_full_goals >= 1000),
         "eval_greedy_success_rate": eval_metrics["eval_greedy_success_rate"],
         "eval_stoch_success_rate": eval_metrics["eval_stoch_success_rate"],
+        "eval_pre_goal_coverage": eval_metrics["eval_pre_goal_coverage"],
         "eval_fixed_horizon_coverage": eval_metrics["eval_fixed_horizon_coverage"],
         "eval_visitation_entropy_nats": eval_metrics["eval_visitation_entropy_nats"],
         "eval_p_interact_given_tv": eval_metrics["eval_p_interact_given_tv"],
@@ -643,8 +711,11 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
         "tail_p_interact_given_tv": float(np.mean([h["p_interact_given_tv"] for h in tail])),
         "tail_tv_int_share": float(np.mean([h["tv_int_share"] for h in tail])),
         "tail_tv_signed_int_share": float(np.mean([h["tv_signed_int_share"] for h in tail])),
+        "tail_v_loss_ext": float(np.mean([h["v_loss_ext"] for h in tail])),
+        "tail_v_loss_int": float(np.mean([h["v_loss_int"] for h in tail])),
         "epistemic_auroc_mean": float(np.mean(valid_aurocs)) if valid_aurocs else None,
         "trainable_params": trainable_params,
+        "cpu_threads": int(torch.get_num_threads()),
         "elapsed_s": float(elapsed_s),
         "steps_per_sec": float(total_steps / max(elapsed_s, 1e-6)),
         "device": str(dev),
