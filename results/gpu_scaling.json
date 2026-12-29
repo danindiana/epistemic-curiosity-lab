@@ -4,113 +4,94 @@
       "device": "cpu",
       "device_name": "CPU (32-thread)",
       "num_envs": 32,
-      "steps_per_sec": 18367.02829050851,
-      "elapsed_s": 0.3345124699990265,
+      "steps_per_sec": 19703.399696584405,
+      "steps_per_sec_q25": 19681.777957587554,
+      "steps_per_sec_q75": 19711.70735257009,
+      "reps": 3,
       "peak_vram_mb": 0.0
     },
     {
       "device": "cpu",
       "device_name": "CPU (32-thread)",
       "num_envs": 64,
-      "steps_per_sec": 33964.52605380607,
-      "elapsed_s": 0.3617892379988916,
+      "steps_per_sec": 30370.488146599102,
+      "steps_per_sec_q25": 29763.104712030785,
+      "steps_per_sec_q75": 30465.81003811206,
+      "reps": 3,
       "peak_vram_mb": 0.0
     },
     {
       "device": "cpu",
       "device_name": "CPU (32-thread)",
       "num_envs": 128,
-      "steps_per_sec": 44545.43916166456,
-      "elapsed_s": 0.5517063129809685,
+      "steps_per_sec": 36696.9427644131,
+      "steps_per_sec_q25": 36335.85419113966,
+      "steps_per_sec_q75": 36960.402298729314,
+      "reps": 3,
       "peak_vram_mb": 0.0
     },
     {
       "device": "cpu",
       "device_name": "CPU (32-thread)",
       "num_envs": 256,
-      "steps_per_sec": 51820.60775484239,
-      "elapsed_s": 0.9485029630013742,
+      "steps_per_sec": 43704.721133373576,
+      "steps_per_sec_q25": 43316.636866857836,
+      "steps_per_sec_q75": 43968.31086038153,
+      "reps": 3,
       "peak_vram_mb": 0.0
     },
     {
       "device": "cuda:0",
       "device_name": "NVIDIA GeForce RTX 4080 SUPER",
       "num_envs": 32,
-      "steps_per_sec": 8539.809818276388,
-      "elapsed_s": 0.7194539610063657,
-      "peak_vram_mb": 27.802734375
+      "steps_per_sec": 13424.761053429982,
+      "steps_per_sec_q25": 13393.68417772398,
+      "steps_per_sec_q75": 13602.138868852951,
+      "reps": 3,
+      "peak_vram_mb": 27.8056640625
     },
     {
       "device": "cuda:0",
       "device_name": "NVIDIA GeForce RTX 4080 SUPER",
       "num_envs": 64,
-      "steps_per_sec": 27150.949513357577,
-      "elapsed_s": 0.45258085703244433,
-      "peak_vram_mb": 35.7265625
+      "steps_per_sec": 27035.812344780494,
+      "steps_per_sec_q25": 26621.897475662932,
+      "steps_per_sec_q75": 27353.02786929597,
+      "reps": 3,
+      "peak_vram_mb": 35.732421875
     },
     {
       "device": "cuda:0",
       "device_name": "NVIDIA GeForce RTX 4080 SUPER",
       "num_envs": 128,
-      "steps_per_sec": 43467.79095641687,
-      "elapsed_s": 0.5653841490275227,
-      "peak_vram_mb": 36.8037109375
+      "steps_per_sec": 44766.540174814094,
+      "steps_per_sec_q25": 44721.77794666318,
+      "steps_per_sec_q75": 44988.59692033677,
+      "reps": 3,
+      "peak_vram_mb": 36.8154296875
     },
     {
       "device": "cuda:0",
       "device_name": "NVIDIA GeForce RTX 4080 SUPER",
       "num_envs": 256,
-      "steps_per_sec": 67636.40639574878,
-      "elapsed_s": 0.7267092179972678,
-      "peak_vram_mb": 51.6064453125
+      "steps_per_sec": 67354.0882794049,
+      "steps_per_sec_q25": 66820.18185875838,
+      "steps_per_sec_q75": 68133.75455949313,
+      "reps": 3,
+      "peak_vram_mb": 50.63037109375
     },
     {
       "device": "cuda:0",
       "device_name": "NVIDIA GeForce RTX 4080 SUPER",
       "num_envs": 512,
-      "steps_per_sec": 87869.31656053795,
-      "elapsed_s": 1.1187522999825887,
-      "peak_vram_mb": 81.173828125
-    },
-    {
-      "device": "cuda:1",
-      "device_name": "NVIDIA GeForce RTX 5070",
-      "num_envs": 32,
-      "steps_per_sec": 10916.102276258543,
-      "elapsed_s": 0.5628382589784451,
-      "peak_vram_mb": 27.802734375
-    },
-    {
-      "device": "cuda:1",
-      "device_name": "NVIDIA GeForce RTX 5070",
-      "num_envs": 64,
-      "steps_per_sec": 25842.103252236888,
-      "elapsed_s": 0.4755030919914134,
-      "peak_vram_mb": 35.7265625
-    },
-    {
-      "device": "cuda:1",
-      "device_name": "NVIDIA GeForce RTX 5070",
-      "num_envs": 128,
-      "steps_per_sec": 42151.620552503344,
-      "elapsed_s": 0.5830380819970742,
-      "peak_vram_mb": 36.8037109375
-    },
-    {
-      "device": "cuda:1",
-      "device_name": "NVIDIA GeForce RTX 5070",
-      "num_envs": 256,
-      "steps_per_sec": 63231.28931138361,
-      "elapsed_s": 0.7773366720066406,
-      "peak_vram_mb": 51.6064453125
-    },
-    {
-      "device": "cuda:1",
-      "device_name": "NVIDIA GeForce RTX 5070",
-      "num_envs": 512,
-      "steps_per_sec": 84667.0554231288,
-      "elapsed_s": 1.1610655349795707,
-      "peak_vram_mb": 81.173828125
+      "steps_per_sec": 90641.61572837882,
+      "steps_per_sec_q25": 89859.92495424754,
+      "steps_per_sec_q75": 90906.1569530151,
+      "reps": 3,
+      "peak_vram_mb": 79.22119140625
     }
-  ]
+  ],
+  "device_errors": {
+    "cuda:1 (NVIDIA GeForce RTX 5070)": "AssertionError: Agent stepped into a wall!"
+  }
 }

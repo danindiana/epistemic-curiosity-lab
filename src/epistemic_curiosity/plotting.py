@@ -44,7 +44,7 @@ METHOD_META: dict[str, tuple[str, str]] = {
     "ensemble_disagreement": ("Ensemble Disagr.", "#A855F7"),
     "gamma_progress": ("γ-Progress (Signed)", "#06B6D4"),
     "hindsight_bvae_proxy": ("Hindsight β-VAE Proxy", "#3B82F6"),
-    "gehc": ("GEHC (Paired-Shadow)", "#EC4899"),
+    "gehc": ("GEHC (Prior-Denoised)", "#EC4899"),
 }
 
 REGIME_TITLES: dict[str, str] = {
@@ -121,26 +121,32 @@ def plot_architecture_gehc(out_dir: pathlib.Path) -> None:
     ax.set_ylim(0, 1)
     ax.axis("off")
 
-    ax.text(0.5, 0.96, "GEHC v2: Paired-Shadow Hindsight-Progress & Exact Fisher-Rao Architecture", ha="center", va="center", fontsize=14.5, fontweight="bold")
-    ax.text(0.5, 0.922, "Single-GPU Reproducible Pipeline · Paired Encoder+World Shadows · Exact 4·arcsin(½‖√p−√q‖) · Held-Out Greedy Eval", ha="center", va="center", fontsize=9.6, color="#94A3B8")
+    ax.text(0.5, 0.96, "GEHC v2: Prior-Denoised Hindsight-Progress & Exact Fisher-Rao Architecture", ha="center", va="center", fontsize=14.5, fontweight="bold")
+    ax.text(0.5, 0.922, "Single-GPU Controlled Pipeline · Prior-Denoised (z=0) Dual γ-Progress · Exact 4·arcsin(½‖√p−√q‖) · Held-Out Greedy Eval", ha="center", va="center", fontsize=9.6, color="#94A3B8")
 
     _draw_box(ax, 0.02, 0.44, 0.18, 0.34, "CurioMaze-GPU\n(Sparse 13×13)", "128 parallel CUDA envs\nRandom-policy obs_rms warmup\nFixed + Procedural layouts\nHeld-out 64-env Eval Pass", "#162038", "#38BDF8")
-    _draw_box(ax, 0.26, 0.69, 0.25, 0.17, "1. Paired Hindsight Bottleneck", "q_ψ, q_fast, q_slow (shared ε_z)\nPer-dim KL + Dual-Lagrange β_t\n15% prior-zero dropout (z=0 in-dist)", "#1B1E3D", "#60A5FA")
-    _draw_box(ax, 0.26, 0.45, 0.25, 0.18, "2. Signed Dual γ-Progress", "Consistent ELBO (rec + β·KL) on\npaired (q_fast, θ_fast) & (q_slow, θ_slow)\nr_prog = min(ΔL_fast, ΔL_slow) ∈ ℝ", "#102A3A", "#06B6D4")
+    _draw_box(ax, 0.26, 0.69, 0.25, 0.17, "1. Hindsight Bottleneck (Train)", "q_ψ(z | s, a, s') shields ∇θ_new\nPer-dim KL + Dual-Lagrange β_t\n25% prior-zero dropout (z=0 in-dist)", "#1B1E3D", "#60A5FA")
+    _draw_box(ax, 0.26, 0.45, 0.25, 0.18, "2. Prior-Denoised Dual γ-LP", "Scored at z=0 on θ_fast & θ_slow\n(blocks white-noise autoencoding)\nr_prog = min(ΔL_fast, ΔL_slow) ∈ ℝ", "#102A3A", "#06B6D4")
     _draw_box(ax, 0.26, 0.22, 0.25, 0.17, "3. Exact Fisher-Rao Shift", "d_FR = 4·arcsin(½‖√p − √q‖₂) = 2·acos(BC)\nPrior-denoised (z=0) dual-shadow min\nExact d_FR(p,p)=0, bounded ∈ [0, π]", "#26173C", "#C084FC")
     _draw_box(ax, 0.56, 0.22, 0.21, 0.17, "4. Empowerment Gate", "1-Step Barber-Agakov MI\nE_φ = log q_φ(a|s',s) − log p(a|s)\nGate g_t = 0.35 + 0.65·σ(E_φ)", "#0E2C28", "#10B981")
     _draw_box(ax, 0.56, 0.50, 0.21, 0.24, "Pre-Update Reward Fusion", "r_GEHC = g_t · (r_prog + λ·d_FR/π)\n\nStrictly scored BEFORE 8-minibatch\nworld-model & shadow update", "#2F132B", "#EC4899")
     _draw_box(ax, 0.82, 0.38, 0.16, 0.40, "Dual-Head PPO\n(CUDA Actor-Critic)", "Episodic V_ext + trunc bootstrap\nNon-Episodic V_int\nRunning σ_int scaling\nZeroed V_ext if ext_coef=0", "#1E293B", "#F59E0B")
-    _draw_box(ax, 0.02, 0.04, 0.96, 0.11, "Single-Device Controlled Protocol (RTX 4080 SUPER cuda:0, Clean Git SHA Stamped, Incremental JSONL)", "Step 1: Warmup obs_rms  ->  Step 2: Rollout & Pre-Update Score  ->  Step 3: 8-Minibatch Paired-Shadow Update  ->  Step 4: Held-Out Greedy + Fixed-Horizon Eval", "#0F172A", "#475569")
+    _draw_box(ax, 0.02, 0.04, 0.96, 0.11, "Single-Device Controlled Protocol (RTX 4080 SUPER cuda:0, Clean Git SHA Stamped, Incremental JSONL)", "Step 1: Warmup obs_rms  ->  Step 2: Rollout & Pre-Update Score (z=0)  ->  Step 3: 8-Minibatch Hindsight+Shadow Update  ->  Step 4: Held-Out Greedy + Fixed-Horizon Eval", "#0F172A", "#475569")
 
-    _arrow(ax, 0.20, 0.66, 0.26, 0.76, "#60A5FA", "(s,a,s')")
-    _arrow(ax, 0.20, 0.58, 0.26, 0.54, "#06B6D4")
-    _arrow(ax, 0.20, 0.50, 0.26, 0.31, "#C084FC")
-    _arrow(ax, 0.385, 0.69, 0.385, 0.63, "#60A5FA", "z_new,f,s")
-    _arrow(ax, 0.51, 0.55, 0.56, 0.61, "#06B6D4", "r_prog")
-    _arrow(ax, 0.51, 0.31, 0.56, 0.56, "#C084FC", "d_FR/π")
-    _arrow(ax, 0.665, 0.39, 0.665, 0.50, "#10B981", "g_t")
-    _arrow(ax, 0.77, 0.62, 0.82, 0.62, "#EC4899", "r_int")
+    _arrow(ax, 0.205, 0.66, 0.255, 0.76, "#60A5FA")
+    ax.text(0.225, 0.74, "(s,a,s')", ha="center", va="bottom", fontsize=7.8, color="#60A5FA", fontweight="bold")
+    _arrow(ax, 0.205, 0.58, 0.255, 0.54, "#06B6D4")
+    _arrow(ax, 0.205, 0.50, 0.255, 0.31, "#C084FC")
+    _arrow(ax, 0.385, 0.685, 0.385, 0.635, "#60A5FA")
+    ax.text(0.445, 0.652, "train z / score z=0", ha="center", va="center", fontsize=7.6, color="#60A5FA", fontweight="bold")
+    _arrow(ax, 0.515, 0.55, 0.555, 0.61, "#06B6D4")
+    ax.text(0.535, 0.60, "r_prog", ha="center", va="bottom", fontsize=7.8, color="#06B6D4", fontweight="bold")
+    _arrow(ax, 0.515, 0.31, 0.555, 0.54, "#C084FC")
+    ax.text(0.535, 0.44, "d_FR/π", ha="center", va="bottom", fontsize=7.8, color="#C084FC", fontweight="bold")
+    _arrow(ax, 0.665, 0.395, 0.665, 0.495, "#10B981")
+    ax.text(0.690, 0.445, "g_t", ha="left", va="center", fontsize=7.8, color="#10B981", fontweight="bold")
+    _arrow(ax, 0.775, 0.62, 0.815, 0.62, "#EC4899")
+    ax.text(0.795, 0.638, "r_int", ha="center", va="bottom", fontsize=7.8, color="#EC4899", fontweight="bold")
     ax.plot([0.90, 0.90, 0.11, 0.11], [0.78, 0.88, 0.88, 0.78], color="#F59E0B", lw=1.8)
     _arrow(ax, 0.11, 0.80, 0.11, 0.78, "#F59E0B")
     ax.text(0.50, 0.892, "Action Policy π(a | s) Feedback Loop", ha="center", color="#F59E0B", fontsize=8.5, fontweight="bold")
@@ -168,7 +174,7 @@ def plot_pgis_taxonomy(out_dir: pathlib.Path) -> None:
     _draw_box(ax, 0.72, 0.35, 0.24, 0.18, "Variational Empowerment", "Mohamed & Rezende (2015)\nE_φ = E[log q(a|s',s) − log p(a|s)]\n1-step MI avoids narrow doorways!", "#0F2E28", "#10B981")
     _draw_box(ax, 0.04, 0.07, 0.24, 0.16, "Oracle Count 1/√N (Upper*)", "Ground-truth (cell_id, has_key)\nNoise-invisible by construction;\nexplicit benchmark upper bound", "#1E293B", "#94A3B8")
     _draw_box(ax, 0.38, 0.07, 0.26, 0.16, "Hindsight β-VAE Proxy", "Approx. to Jarrett et al. (2023)\nPer-dim KL in reward pays for noise\nwhen β is large (not contrastive MI)", "#1A2540", "#60A5FA")
-    _draw_box(ax, 0.72, 0.07, 0.24, 0.16, "GEHC v2 (Composed)", "Paired-Shadow Hindsight + Dual γ-LP\n+ Exact Fisher-Rao + Emp. Gate\nTested as falsifiable hypothesis", "#33142C", "#EC4899")
+    _draw_box(ax, 0.72, 0.07, 0.24, 0.16, "GEHC v2 (Composed)", "Prior-Denoised Hindsight + Dual γ-LP\n+ Exact Fisher-Rao + Emp. Gate\nTested as falsifiable hypothesis", "#33142C", "#EC4899")
 
     _arrow(ax, 0.38, 0.75, 0.28, 0.75, "#EF4444", "WHITE-NOISE\nCONTRAST")
     _arrow(ax, 0.51, 0.66, 0.51, 0.53, "#F59E0B", "CONDITIONAL ONLY\n(EMA swap refutes ≡)")
@@ -214,10 +220,10 @@ def plot_solve_rate_and_rewardfree(agg: dict[str, Any], out_dir: pathlib.Path) -
         )
     ax.set_xticks(x)
     ax.set_xticklabels([METHOD_META[m][0] for m in methods], rotation=32, ha="right", fontsize=8.5)
-    ax.set_ylim(0, 108)
+    ax.set_ylim(0, 122)
     ax.set_ylabel("Held-Out Greedy Solve Rate (% ± Wilson 95% CI) ↑")
     ax.set_title("(a) Sparse-Reward Greedy Solve Rate (10 Seeds, Single GPU cuda:0)")
-    ax.legend(fontsize=8.2, loc="upper right", ncol=2)
+    ax.legend(fontsize=8.2, loc="upper left", ncol=2)
     ax.grid(True, axis="y")
 
     # Panel B: Pure Reward-Free Exploration (ext_coef=0.0) — Fixed-Horizon Coverage IQM
@@ -499,17 +505,33 @@ def plot_gpu_and_sympy(agg: dict[str, Any], out_dir: pathlib.Path) -> None:
         hi = [max(0.0, (r.get("steps_per_sec_q75", r["steps_per_sec"]) - r["steps_per_sec"]) / 1000.0) for r in d_rows]
         col = dev_colors.get(dev, "#F59E0B")
         ax.errorbar(bsz, med, yerr=[lo, hi], fmt="o-", lw=2.4, ms=7, capsize=3, color=col, label=f"{dev}: {d_rows[0]['device_name']}")
-        dy = dev_offsets.get(dev, 7)
         for bx, sy in zip(bsz, med):
-            ax.annotate(f"{sy:.1f}k", (bx, sy), textcoords="offset points", xytext=(0, dy), ha="center", fontsize=8, fontweight="bold", color=col)
+            if dev == "cuda:0" and bx in (32, 64):
+                dy_pt = -14
+            else:
+                dy_pt = dev_offsets.get(dev, 7)
+            ax.annotate(f"{sy:.1f}k", (bx, sy), textcoords="offset points", xytext=(0, dy_pt), ha="center", fontsize=8, fontweight="bold", color=col)
 
     ax.set_xscale("log", base=2)
     ax.set_xticks([32, 64, 128, 256, 512])
     ax.set_xticklabels(["32", "64", "128", "256", "512"])
+    ax.set_ylim(0, 100)
     ax.set_xlabel("Parallel Vectorized Environments (Batch Size B)")
     ax.set_ylabel("Median Throughput (Thousand Env Steps / s ± IQR)")
     ax.set_title("(a) Vectorized GEHC+PPO Scaling (Warmup + 3 Reps)")
     ax.legend(fontsize=8.5, loc="upper left")
+    dev_errs = agg["gpu_scaling"].get("device_errors", {})
+    if dev_errs:
+        err_lines = [f"Quarantined {k}: {v}" for k, v in dev_errs.items()]
+        ax.text(
+            0.02,
+            0.04,
+            "\n".join(err_lines),
+            transform=ax.transAxes,
+            fontsize=7.6,
+            color="#FCA5A5",
+            bbox={"boxstyle": "round,pad=0.35", "facecolor": "#1F2937", "edgecolor": "#EF4444", "alpha": 0.92},
+        )
     ax.grid(True)
 
     # Panel B: Exact implemented 4*arcsin(half_chord) == 2*arccos(BC) vs old buggy 0.71x vs KL

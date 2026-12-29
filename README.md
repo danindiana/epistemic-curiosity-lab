@@ -1,271 +1,255 @@
 <p align="center">
-  <img src="assets/logo.png" alt="Epistemic Curiosity Lab Logo" width="240" />
+  <img src="assets/logo.jpg" alt="Epistemic Curiosity Lab Logo" width="460" />
 </p>
 
-<h1 align="center">Epistemic Curiosity Lab</h1>
+<h1 align="center">Epistemic Curiosity Lab (v2)</h1>
 
 <p align="center">
-  <strong>PGIS-Grounded Artificial Curiosity Mechanisms, Executable SymPy Invariant Proofs, and Dual-GPU Adversarial Exploration Benchmarks</strong>
+  <strong>Mechanistic Benchmarks, Adversarial Noise Traps, and Honest Empirical Evaluation of Artificial Curiosity in Sparse-Reward RL</strong>
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-00E5FF?style=for-the-badge" alt="MIT License" /></a>
-  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+" />
-  <img src="https://img.shields.io/badge/PyTorch-2.11%20CUDA%2012.8-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white" alt="PyTorch CUDA 12.8" />
-  <img src="https://img.shields.io/badge/Dual--GPU-RTX%204080S%20%2B%20RTX%205070-76B900?style=for-the-badge&logo=nvidia&logoColor=white" alt="Dual GPU" />
-  <img src="https://img.shields.io/badge/PGIS%20Grounded-55%2C085%20Papers-7C4DFF?style=for-the-badge" alt="PGIS Grounded" />
-  <img src="https://img.shields.io/badge/SymPy%20Proofs-5%2F5%20Verified-10B981?style=for-the-badge" alt="SymPy Verified" />
-  <img src="https://img.shields.io/badge/Pytest-21%2F21%20Passing-22C55E?style=for-the-badge&logo=pytest&logoColor=white" alt="Pytest Passing" />
-  <img src="https://img.shields.io/badge/Ruff-0%20Errors-F59E0B?style=for-the-badge" alt="Ruff Clean" />
-  <img src="https://img.shields.io/badge/Benchmark-681%20Trials%20%7C%20418M%20Steps-EC4899?style=for-the-badge" alt="681 GPU Trials" />
+  <img src="https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.12+" />
+  <img src="https://img.shields.io/badge/PyTorch-2.11%2Bcu128-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white" alt="PyTorch 2.11+cu128" />
+  <img src="https://img.shields.io/badge/SymPy-4%2F4%20Identity%20Checks-10B981?style=for-the-badge" alt="4/4 SymPy Identity Checks" />
+  <img src="https://img.shields.io/badge/PyTest-27%2F27%20Passing-06B6D4?style=for-the-badge" alt="27/27 PyTests Passing" />
+  <img src="https://img.shields.io/badge/Campaign-930%20Single--GPU%20Trials-EC4899?style=for-the-badge" alt="930 Single-GPU Trials" />
+  <img src="https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge" alt="MIT License" />
 </p>
 
 ---
 
-## Overview
+## Executive Summary
 
-**Epistemic Curiosity Lab** is a rigorous, end-to-end artificial curiosity research library and adversarial stress-testing benchmark grounded directly in the live **PaperGraph Intelligence Service (`papergraph_pgis` v0.3.0, 55,085 indexed papers, 1,591 consolidated formal mechanisms)**.
+**Epistemic Curiosity Lab** is a single-GPU, fully reproducible, PyTorch-vectorized research testbed for studying how intrinsic-motivation mechanisms separate **epistemic uncertainty** (learnable structure in sparse-reward worlds) from **aleatoric traps** (action-coupled Noisy TVs, persistive AR(1) distractors, 4-mode deceptive siphons, and periodic non-stationary oscillators).
 
-Rather than treating intrinsic motivation bonuses as heuristic add-ons, this repository bridges **three levels of scientific verification**:
-1. **Executable Symbolic Verification (`SymPy`)**: Independently proves 5 core PGIS mathematical invariants and counterexamples — including white-noise fixation (`srel_7b79a84091cd750e`), exchangeable EMA order-swap path-dependence & strict 1-step Data Processing Inequality gap (`srel_a5c4e8b6ed406039`), Fisher-Rao Riemannian local KL equivalence & global triangle-inequality metric bounds (`srel_a49964b56181e1b1`), universal concavity of information-geometric $f_\alpha$ curiosity (`mech_info_geom_alpha_curiosity`), and the Barber-Agakov empowerment tightness gap (`mech_variational_empowerment`).
-2. **GPU-Vectorized Adversarial Curiosity Suite (`CurioMazeGPU`)**: Evaluates **9 curiosity mechanisms** (including our novel PGIS-composed **GEHC** architecture) across **6 adversarial exploration regimes** at up to **87,869 environment steps/sec** on CUDA, totaling **681 full RL training runs (~418 million simulated environment steps)** on dual GPUs (**RTX 4080 SUPER `sm_89`** + **RTX 5070 `sm_120`**).
-3. **Ruthless Red-Team Auditing & Honest Self-Falsification**: Incorporates an independent adversarial audit (uncovering and fixing 4 CRITICAL + 6 HIGH mathematical/RL flaws prior to final runs), proves where classical methods collapse (e.g., RND & $\beta$-VAE Hindsight reaching **64%–77%** TV fixation reward-free; Ensemble Disagreement hitting **49.4% trap / 87.6% dwell** on oscillating dynamics), **and explicitly breaks our own `GEHC` mechanism** on slow non-stationary oscillators (`period = 512, 1024`) and deceptive hindsight siphons.
+Built on a mechanistic literature review using the **PaperGraph Intelligence Service (PGIS)** knowledge graph and hardened through both automated internal review and an external hostile-referee audit ([recommendations.md](recommendations.md)), **v2 executes a 930-trial controlled single-GPU campaign** (`cuda:0`, NVIDIA GeForce RTX 4080 SUPER, clean git commit `4c1c4b115541a5f201c4d98715beeac8761db0d3`, **0 worker errors**, complete raw logs published in [`results/runs.jsonl.gz`](results/runs.jsonl.gz)).
 
----
+### Headline Empirical Findings (v2, 10 Seeds per Primary Cell, RTX 4080 SUPER)
 
-## Table of Contents
+1. **Privileged Oracle Hashing vs. Observation-Only NovelD Deconfounding (Statistically Significant Under Strict Holm-Bonferroni Control):**
+   - In v1, NovelD (Zhang et al., 2021) appeared immune to Noisy TVs only because its episodic reset-invariant reward (ERIR) hashed privileged, noise-free ground-truth `(cell_id, has_key)` coordinates.
+   - Separating observation-only **`NovelD (SimHash, Fair)`** (12-bit SimHash over raw observations, Tang et al., 2017) from privileged **`NovelD (Oracle ERIR*)`** and **`Oracle 1/√N (Upper*)`** exposes a stark reversal: on `clean_sparse`, `noveld_simhash` matches `noveld_oracle` (**9/10 vs. 9/10** greedy solves), but under `action_triggered_tv` it collapses to **1/10 (10.0%)** with behavioral TV interaction **`P(INTERACT | TV) = 70.0%`** (vs. 20% uniform random; `noveld_oracle` **9/10**, `p_bh = 0.0179`), and under `persistive_noise` it collapses to **0/10 (0.0%)** with **`P(INTERACT | TV) = 77.7%`** — statistically significant even under strict **Holm-Bonferroni** family-wise control across all 180 pairwise Fisher tests (`vs. noveld_oracle` 10/10 `p_holm = 0.0019`; `vs. oracle_count` 10/10 `p_holm = 0.0019`; `vs. ensemble_disagreement` 9/10 `p_holm = 0.0212`).
 
-- [PGIS Knowledge Graph Grounding & Taxonomy](#pgis-knowledge-graph-grounding--taxonomy)
-- [Curiosity Mechanisms & GEHC Architecture](#curiosity-mechanisms--gehc-architecture)
-- [Adversarial Environment Suite (CurioMaze-GPU)](#adversarial-environment-suite-curiomaze-gpu)
-- [Empirical Results (681 Dual-GPU Trials)](#empirical-results-681-dual-gpu-trials)
-- [Adversarial Stress Tests & Self-Falsification](#adversarial-stress-tests--self-falsification)
-- [Dual-GPU Hardware Scaling & Integrity Audit](#dual-gpu-hardware-scaling--integrity-audit)
-- [Quickstart & Reproducibility](#quickstart--reproducibility)
-- [Repository Layout & Session Documents](#repository-layout--session-documents)
-- [PGIS Provenance Bibliography](#pgis-provenance-bibliography)
+2. **An Aleatoric-Immunity vs. Exploration-Drive Pareto Frontier (Honest Evaluation of `GEHC`):**
+   - Our composed hypothesis **GEHC (Prior-Denoised Geodesic-Empowered Hindsight Curiosity)** achieves the **lowest behavioral TV capture (`P(INTERACT | TV)`) of any observation-only neural curiosity method across every adversarial regime**: **2.9%** (`action_triggered_tv`), **7.3%** (`persistive_noise`), **1.8%** (`deceptive_hindsight_siphon`), and **3.3%–8.8%** in pure reward-free exploration — tying `icm` and `ensemble_disagreement` as the top observation-only solver on `action_triggered_tv` (**6/10 [31.3%, 83.2%]**).
+   - **Honest negative/nuanced trade-off:** That conservatism carries a clear **exploration-drive cost**. Under `clean_sparse` (**5/10** vs. `ensemble_disagreement` **10/10**), `persistive_noise` (**2/10** vs. `ensemble_disagreement` **9/10**, `p_bh = 0.0493`), and pure reward-free exploration (`ext_coef = 0.0`), both `gamma_progress` (**21.4%–21.9%** fixed-horizon coverage) and `gehc` (**21.0%–21.5%**) cover **less** of the maze than random-walk `no_curiosity` (**32.2%**). Because signed $\gamma$-progress has strictly negative expectation under finite-step SGD on stochastic transitions (verified symbolically in Check 1), PPO learns conservative low-entropy policies (`H = 1.61–2.26 nats` vs. `3.18 nats` uniform) that avoid stochastic regions altogether.
+   - **True surgical ablation confirms the mechanism:** On `persistive_noise`, *truly removing* GEHC's signed $\gamma$-progress term (`gehc_no_gamma_true_removal`, `prog = 0`, keeping only bounded non-negative Fisher-Rao shift) raises greedy solve rate from **2/10 → 7/10**, whereas *substituting raw prediction error* (`gehc_progress_to_raw_error`) causes catastrophic TV lock-in (**0/10**, `P(INTERACT | TV) = 97.4%`, `tv_dwell = 99.6%`, fixed-horizon coverage **2.8%**).
 
----
+3. **Sharp Phase Transitions & Honest Nuance in Adversarial Stress Tests:**
+   - **Hindsight $\beta$-VAE noise-payment phase transition:** With consistent per-dim KL normalization (`mean-MSE + beta * mean-KL`), sweeping $\beta \in \{0.001, 0.01, 0.05, 0.25, 1.0\}$ drives `P(INTERACT | TV)` monotonically from **43.6% → 44.7% → 52.1% → 89.1% → 97.1%**, collapsing solve rate **3/5 → 0/5** and fixed-horizon coverage **38.3% → 2.5%**.
+   - **Multi-cycle non-stationary oscillator ($\ge 3$ full 4-matrix cycles per run):** At slow switching period `P = 256` ($\ge 3{,}072$ env steps), `gamma_progress` behavioral capture spikes from **5.4%–9.8%** (`P = 32, 128`) to **48.2%**, while dual-shadow `gehc` dampens it to **22.5%** (vs. `noveld_simhash` **52.4%**).
+   - **Pre-update & clamping invariants (`probe_preorder`, `probe_clamp`, 10 seeds):** Contrary to v1's confounded claim of catastrophic collapse, under the unified 8-minibatch loop and behavioral metrics, `violate_pre_update_order=True` (7/10 solve, `tv_dwell = 14.8%` vs. `8.2%`) and `clamp_lp_nonnegative=True` (5/10 solve, `tv_dwell = 11.3%` vs. `8.2%`) modestly increase TV dwell without inducing TV lock-in — and actually alleviate signed-LP's negative-reward exploration suppression on deterministic maze cells.
+   - **Procedural layout generalization (`probe_procedural`, 10 seeds):** Per-seed randomization of TV and pillar positions reduces fixed-map solve rates across all neural world-model methods (`ensemble_disagreement` 6/10 → 1/10, `gehc` 6/10 → 1/10), while behavioral TV immunity transfers cleanly (`gehc` `P(int|TV) = 6.8%` vs. `ensemble_disagreement` `41.0%` and `noveld_simhash` `68.5%`).
+   - **Variational Empowerment 1-step doorway-avoidance failure:** Standalone 1-step Barber-Agakov empowerment (Mohamed & Rezende, 2015) fails to solve `clean_sparse` (0/5 diagnostic seeds) because maximizing 1-step channel capacity $\mathcal{E}_{k=1}(s) = \max_\pi I_\pi(A; S' \mid s)$ mathematically prefers open room centers (5 distinct next states $\to \log 5 = 1.609$ nats; measured `ba_raw = 1.488`, 53.9% Room-A center dwell) over narrow 1-cell doorways (2–3 distinct next states $\to \le 1.099$ nats).
 
-## PGIS Knowledge Graph Grounding & Taxonomy
-
-Every mechanism, equivalence boundary, and failure mode in this repository obeys strict PGIS epistemic separation: `symbolically_verified` equivalences are never conflated with `conditionally_equivalent` bounds or `STRUCTURALLY_ANALOGOUS_TO` parallels.
-
-<p align="center">
-  <img src="diagrams/pgis_mechanism_taxonomy.png" alt="PGIS Artificial Curiosity Mechanism Taxonomy" width="100%" />
-</p>
-
-### Executable SymPy Formal Proofs (`src/epistemic_curiosity/symbolic_verify.py`)
-
-Run `.venv/bin/python -m epistemic_curiosity.symbolic_verify` to reproduce all 5 verified properties:
-
-| Check | PGIS Reference | Verified Mathematical Statement |
-|---|---|---|
-| **White-Noise Fixation Witness** | `srel_7b79a84091cd750e` | For $Y \sim \mathcal{N}(\mu, \sigma_a^2)$, Bayes-optimal L2 error stays $\sigma_a^2 > 0$ (`4` at $\sigma_a=2$) while stationary $\gamma$-Progress $= 0$ and Gaussian Bayesian IG $\to 0$ as $\sigma_e \to 0$. |
-| **Exchangeable EMA Counterexample & DPI** | `srel_a5c4e8b6ed406039` | Swapping $(y_1, y_2) \leftrightarrow (y_2, y_1)$ leaves Bayesian posterior & $C_{\text{IG}}$ invariant ($\Delta = 0$) while EMA shadow shifts by $\gamma(1-\gamma)\frac{\sigma_0^2}{\sigma_0^2+\sigma_a^2}(y_1-y_2) \neq 0$; proves strict 1-step DPI gap $I(\theta; y) - I(y'; y) = \frac{1}{2}\log(1 + \sigma_{\text{post}}^2/\sigma_a^2) > 0$. |
-| **Fisher-Rao Geodesic Metric Bounds** | `srel_a49964b56181e1b1` | Proves $\lim_{\epsilon \to 0^+} d_{\text{FR}}(p, p+\epsilon)^2 / (2 D_{\text{KL}}(p+\epsilon \| p)) = 1$, exact Hellinger identity $H^2 = 1 - \cos(d_{\text{FR}}/2)$, global metric bound $d_{\text{FR}} \in [0, \pi]$, and triangle-inequality failure of $D_{\text{KL}}$ (`1.7578 > 0.8789`). |
-| **Info-Geom $f_\alpha$ Curiosity** | `mech_info_geom_alpha_curiosity` | $f_\alpha(x) = \frac{x^{\alpha+1}-1}{1-\alpha^2}$ recovers Shannon surprisal $-\frac{1}{2}\log p(s)$ as $\alpha \to -1$, count-based $\frac{4}{3}(p(s)^{-1/2}-1)$ at $\alpha = -1/2$, and is symbolically strictly concave ($f_\alpha''(x) < 0$) for all $\alpha \in (-1, 0), x > 0$. |
-| **Variational Empowerment Bound** | `mech_variational_empowerment` | Barber-Agakov gap equals $D_{\text{KL}}(p(a|s',s) \| q_\phi(a|s',s)) \ge 0$ (`0` at exact inverse) and vanishes identically ($I(A; S') = 0$) on passive uncontrollable channels. |
+4. **Hardware Verification & Blackwell `cuda:1` Quarantine:**
+   - All **930/930 campaign trials** and **20/20 scaling runs** on `cuda:0` (**RTX 4080 SUPER**, Ada Lovelace `sm_89`) completed with **0 errors**, reaching **90.6k median env steps/s** at `B = 512` (2.07× faster than 32-thread CPU peak 43.7k at `B = 256`, 79.2 MiB peak VRAM).
+   - When the post-campaign scaling benchmark touched `cuda:1` (**RTX 5070**, Blackwell `sm_120`, PyTorch `2.11.0+cu128`), our new runtime wall-collision invariant (`envs.py:407`) immediately caught silent tensor corruption (`AssertionError: Agent stepped into a wall!`) on the first warmup run, confirming why running 100% of the scientific campaign on `cuda:0` was strictly necessary.
 
 ---
 
-## Curiosity Mechanisms & GEHC Architecture
+## Architecture & Mechanism Taxonomy
 
-We implement **9 GPU-native mechanisms** in [`src/epistemic_curiosity/mechanisms.py`](src/epistemic_curiosity/mechanisms.py) coupled with a **Dual-Head PPO** agent ([`ppo.py`](src/epistemic_curiosity/ppo.py): separate episodic $V_{\text{ext}}$ and non-episodic $V_{\text{int}}$ value heads, time-limit truncation bootstrapping, running return-std scaling, and strict pre-update scoring):
+### GEHC v2 Architecture (Prior-Denoised Hindsight-Progress + Exact Fisher-Rao)
 
-| Method Key | Citation / PGIS Grounding | Core Intrinsic Signal $r_i(s_t, a_t, s_{t+1})$ | Trainable Params (`h=128`) |
-|---|---|---|---:|
-| `no_curiosity` | Extrinsic-only PPO control | $0$ | `0` |
-| `icm` | Pathak et al. ICML '17 (`paper:aa44630a1a`, + `obs_rms`) | $\frac{1}{2}\|\hat\phi(s_{t+1}) - \phi(s_{t+1})\|_2^2$ (inverse-dynamics encoder) | `62,661` |
-| `rnd` | Burda et al. ICLR '19 (`paper:07ceae9300d9ba58`) | $\|\hat{f}_\theta(\tilde{s}_{t+1}) - f_{\text{rand}}(\tilde{s}_{t+1})\|_2^2$ | `31,040` |
-| `noveld` | Zhang et al. (`paper:38340dfc3e`, ERIR on `(cell, key)`) | $\max(N(s_{t+1}) - \alpha N(s_t), 0) \cdot \mathbb{I}\{N_{\text{ep}}(s_{t+1}, k)=1\}$ | `31,040` |
-| `ensemble_disagreement` | Pathak et al. '19 / `BAICS_16.pdf` (`987fba25a8`) | $\text{Var}_{k=1..5}(\hat{f}_{\theta_k}(s_t, a_t))$ (bootstrapped ensemble) | `150,640` |
-| `gamma_progress` | AWML `BAICS_16.pdf` (`mech_learning_progress_gamma`) | $\mathcal{L}(\theta_{\text{old}}, x_t) - \mathcal{L}(\theta_{\text{new}}, x_t)$ (signed, pre-update) | `30,128` |
-| `hindsight_curiosity` | $\beta$-VAE approx. of Jarrett et al. (`0bf040eca1`) | $\|f_\theta(s_t, a_t, z_t) - \tilde{s}_{t+1}\|_2^2 + \beta_{\text{KL}} D_{\text{KL}}(q_\psi \| \mathcal{N}(0, I))$ | `66,384` |
-| `variational_empowerment` | Mohamed & Rezende (`mech_variational_empowerment`) | $\log q_\phi(a_t \mid s_{t+1}, s_t) - \log p_\omega(a_t \mid s_t)$ (signed BA MI) | `54,026` |
-| **`gehc` (Ours)** | Composed PGIS primitives (see below) | $g_t(\mathcal{E}_\phi) \cdot \left(\min(\Delta\mathcal{L}_{\text{fast}}, \Delta\mathcal{L}_{\text{slow}}) + \lambda \frac{d_{\text{FR}}}{\pi}\right)$ | `120,410` |
+![GEHC v2 Architecture](diagrams/architecture_gehc.png)
 
-### Novel PGIS-Composed Mechanism: GEHC
+GEHC v2 fixes both mathematical defects identified in the v1 audit:
+1. **Exact Fisher-Rao Geodesic Formula:** Replaced the buggy v1 `2 * arcsin(sqrt(0.5 * ||sqrt(p)-sqrt(q)||^2))` ($\approx 0.71\times$ true value) with the exact identity $d_{\mathrm{FR}}(p, q) = 4 \arcsin\!\left(\tfrac{1}{2}\|\sqrt{p}-\sqrt{q}\|_2\right) = 2 \arccos\!\left(\sum_i \sqrt{p_i q_i}\right) \in [0, \pi]$, verified analytically in SymPy and numerically across 1,000 random interior simplex pairs (`atol = 1e-4`).
+2. **Prior-Denoised (`z = 0`) Progress Scoring:** Even with paired encoder+world EMA shadows, scoring $\gamma$-progress on `f(s, a, z_hindsight)` leaks `+0.36` fake progress on pure white noise because the hindsight autoencoder genuinely improves at learning the identity map `s' -> z -> s'`. Training with 25% prior-zero dropout (`z = 0` in-distribution) and evaluating dual $\gamma$-progress and Fisher-Rao belief shift at `z = 0` eliminates white-noise autoencoding bias (verified by `test_nondegenerate_white_noise_vanishing_gamma_and_gehc`) while letting hindsight `z` continue to shield world-model training gradients from aleatoric shocks.
 
-<p align="center">
-  <img src="diagrams/architecture_gehc.png" alt="GEHC Architecture Diagram" width="100%" />
-</p>
+### PGIS Curiosity Mechanism Taxonomy & Epistemic Boundaries
 
-**GEHC (*Geodesic-Empowerment Hindsight-Progress Curiosity*)** composes four PGIS-inspired components (each individually toggleable for ablation):
-1. **Adaptive-Capacity $\beta$-VAE Hindsight Bottleneck**: Dual-Lagrange multiplier $\beta_t$ tracks target KL rate $C_{\text{target}}$ with 15% prior-zero dropout (`z=0` stays strictly in-distribution).
-2. **Signed Dual-Timescale $\gamma$-Progress**: Fast ($\gamma_{\text{fast}} = 0.96$) and slow ($\gamma_{\text{slow}} = 0.995$) EMA shadows compute signed $\min(\Delta\mathcal{L}_{\text{fast}}, \Delta\mathcal{L}_{\text{slow}})$ strictly *before* parameter updates (zero half-normal white-noise bias).
-3. **Bounded Fisher-Rao Geodesic Prototype-Shift Surrogate**: Exact Hellinger-arcsin geodesic distance $d_{\text{FR}}(p, q) = 2\arcsin(\sqrt{\frac{1}{2}\|\sqrt{p}-\sqrt{q}\|_2^2}) \in [0, \pi]$ (`d_FR(p,p) = 0` identically) over prior-denoised (`z=0`) discrete prototypes with dual-shadow `min`.
-4. **Barber-Agakov Empowerment Competence Gate**: Soft sigmoid gate $g_t = 0.35 + 0.65\sigma(\mathcal{E}_\phi(s_t))$ favoring controllable transitions over passive distractors.
+![PGIS Mechanism Taxonomy](diagrams/pgis_mechanism_taxonomy.png)
 
 ---
 
-## Adversarial Environment Suite (`CurioMaze-GPU`)
+## Primary Benchmark Results (Single GPU `cuda:0`, 10 Seeds per Cell)
 
-`CurioMazeGPU` (`src/epistemic_curiosity/envs.py`) is a 13×13 4-room sparse-reward labyrinth (`100` navigable cells, `48`-dim structured + auxiliary observations, `5` actions: 4 moves + `INTERACT`) requiring the agent to navigate narrow doorways from Room A (`1,1`) $\to$ collect the Key in Room B (`2,10`) $\to$ reach the locked sparse Goal in Room D (`11,11`, `+1.0` reward & immediate episode reset; zero intermediate shaping):
+All primary results use **held-out greedy policy evaluation** (64 episodes), **Wilson 95% binomial confidence intervals** for solve rates, **uncontaminated 200-step fixed-horizon coverage** (`eval_fixed_horizon_coverage`, no early-termination distortion), and **behavioral TV capture** `P(INTERACT | TV zone)` (where uniform random action choice is `20.0%`). Methods marked with `*` use privileged ground-truth `(cell_id, has_key)` state counts.
 
-1. **`clean_sparse`**: Deterministic baseline testing deep multi-room frontier exploration.
-2. **`passive_noisy_tv`**: 16 channels of uncontrollable i.i.d. $\mathcal{N}(0, 4)$ white noise every step.
-3. **`action_triggered_tv`** *(PGIS `srel_7b79a84091cd750e`)*: Pressing `INTERACT` in Room A's TV zone broadcasts fresh high-variance white noise plus an action-coupled channel bit so inverse dynamics cannot trivially drop it.
-4. **`persistive_noise`** *(Jarrett et al., `paper:0bf040eca1`, p. 21)*: Additive AR(1) temporally autocorrelated persistive noise ($\rho = 0.85$) mixed directly into structured spatial features plus action-triggered bursts.
-5. **`nonstationary_oscillator`** *(PGIS `srel_a5c4e8b6ed406039`)*: Deterministic Room A oscillator whose orthogonal transformation matrix rotates cyclically every $T_{\text{switch}}$ steps to induce fake re-learning progress loops.
-6. **`deceptive_hindsight_siphon`**: Low-entropy 4-mode Gaussian mixture decoy ($H_{\text{mode}} = \log 4 \approx 1.39$ nats) in Room A paired with a nonlinear parity dynamics puzzle in Rooms C/D — explicitly designed to trigger hindsight shortcut collapse.
+### Table 1: Sparse-Reward Held-Out Greedy Solve Rates (% [Wilson 95% CI]) & Behavioral TV Capture
 
----
+| Method | Params | Clean Sparse | Action-Triggered TV (`P(int\|TV)`) | Persistive AR(1) Noise (`P(int\|TV)`) | Hindsight Siphon (`P(int\|TV)`) |
+| :--- | ---: | :---: | :---: | :---: | :---: |
+| **No Curiosity (PPO)** | 0 | 20% [5.7, 51.0] | 20% [5.7, 51.0] (`19.5%`) | 60% [31.3, 83.2] (`7.2%`) | 30% [10.8, 60.3] (`12.8%`) |
+| **ICM (+ `obs_rms`)** | 62,661 | 90% [59.6, 98.2] | **60%** [31.3, 83.2] (`15.9%`) | 80% [49.0, 94.3] (`1.7%`) | **80%** [49.0, 94.3] (`18.6%`) |
+| **RND** (Burda et al., 2019) | 31,040 | 80% [49.0, 94.3] | 30% [10.8, 60.3] (`59.4%`) | 60% [31.3, 83.2] (`41.5%`) | 50% [23.7, 76.3] (`25.6%`) |
+| **NovelD (SimHash, Fair)** | 31,040 | 90% [59.6, 98.2] | 10% [1.8, 40.4] (`70.0%`) | 0% [0.0, 27.8] (`77.7%`) | 50% [23.7, 76.3] (`43.5%`) |
+| **NovelD (Oracle ERIR*)** | 31,040 | 90% [59.6, 98.2] | 90% [59.6, 98.2] (`3.8%`) | 100% [72.2, 100.0] (`0.1%`) | 90% [59.6, 98.2] (`0.4%`) |
+| **Oracle `1/√N` (Upper*)** | 0 | 70% [39.7, 89.2] | 80% [49.0, 94.3] (`0.0%`) | 100% [72.2, 100.0] (`0.1%`) | 70% [39.7, 89.2] (`0.4%`) |
+| **Ensemble Disagreement** | 150,640 | **100%** [72.2, 100.0] | **60%** [31.3, 83.2] (`39.2%`) | **90%** [59.6, 98.2] (`5.7%`) | 50% [23.7, 76.3] (`37.6%`) |
+| **$\gamma$-Progress (Signed)** | 30,128 | 50% [23.7, 76.3] | 30% [10.8, 60.3] (`11.1%`) | 50% [23.7, 76.3] (`6.9%`) | 10% [1.8, 40.4] (`7.1%`) |
+| **Hindsight $\beta$-VAE Proxy** | 66,384 | 90% [59.6, 98.2] | 30% [10.8, 60.3] (`42.7%`) | 20% [5.7, 51.0] (`54.7%`) | 50% [23.7, 76.3] (`39.1%`) |
+| **GEHC (Prior-Denoised)** | 120,410 | 50% [23.7, 76.3] | **60%** [31.3, 83.2] (**`2.9%`**) | 20% [5.7, 51.0] (`7.3%`) | 40% [16.8, 68.7] (**`1.8%`**) |
 
-## Empirical Results (681 Dual-GPU Trials)
+*(Bold indicates best among observation-only methods in each column. Note that with $N = 10$ binary seeds, Wilson 95% CIs are wide; see exact Holm-Bonferroni & BH-FDR Fisher tests below.)*
 
-All 270 main-matrix trials (`9 methods × 6 regimes × 5 seeds`, `614,400` env steps/trial = `165.9M` steps) plus 120 ablation trials and 277 adversarial probes are **100% numerically verified clean** (`results/aggregated_summary.json`).
+### Table 2: Pure Reward-Free Exploration (`ext_coef = 0.0`, Zero Exploitation Confound, 10 Seeds)
 
-### Multi-Regime Learning Curves & Adversarial Vulnerability Matrix
+| Method | Action-TV Fixed-Horizon Cov IQM [95% CI] | Action-TV Entropy (nats) | Action-TV `P(int\|TV)` ↓ | Persistive Fixed-Horizon Cov IQM [95% CI] | Persistive `P(int\|TV)` ↓ |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **No Curiosity (Random Walk)** | 32.2% [31.7, 32.9] | 3.18 | 19.9% | 32.2% [31.7, 32.9] | 19.9% |
+| **ICM (+ `obs_rms`)** | **36.0%** [32.0, 39.1] | 2.94 | 46.9% | **37.6%** [33.5, 41.2] | 11.3% |
+| **RND** | 27.6% [17.9, 35.1] | 2.73 | 68.4% | 10.5% [9.2, 17.7] | 84.3% |
+| **NovelD (SimHash, Fair)** | 14.4% [12.6, 20.7] | 2.06 | 77.9% | 11.8% [10.0, 14.8] | 81.9% |
+| **NovelD (Oracle ERIR*)** | 64.7% [56.2, 68.2] | 3.93 | 25.7% | 52.9% [49.0, 57.5] | 0.2% |
+| **Oracle `1/√N` (Upper*)** | 38.9% [32.5, 46.5] | 3.51 | 0.0% | 43.4% [41.7, 44.6] | 0.2% |
+| **Ensemble Disagreement** | 34.8% [28.9, 40.8] | 3.07 | 49.3% | 28.8% [20.8, 33.5] | 57.5% |
+| **$\gamma$-Progress (Signed)** | 21.4% [18.6, 24.2] | 2.06 | 24.2% | 21.9% [16.9, 27.7] | 6.8% |
+| **Hindsight $\beta$-VAE Proxy** | 35.1% [30.1, 41.5] | 3.06 | 41.1% | 36.1% [27.5, 40.0] | 62.6% |
+| **GEHC (Prior-Denoised)** | 21.0% [16.3, 23.9] | 1.61 | **8.8%** | 21.5% [19.5, 24.9] | **3.3%** |
 
-<p align="center">
-  <img src="diagrams/coverage_across_regimes.png" alt="Episodic Coverage Across 6 Adversarial Regimes" width="100%" />
-</p>
+### Key Pairwise Exact Fisher Tests (180 All-Pairs Tests, Holm-Bonferroni & BH-FDR Adjusted)
 
-<p align="center">
-  <img src="diagrams/adversarial_vulnerability_heatmap.png" alt="Adversarial Vulnerability Heatmap" width="100%" />
-</p>
-
-### Headline Summary Table (Mean Across 5 Seeds; TV Trigger Rate % ↓ / Sparse Key+Goal Solves ↑)
-
-| Method | Clean Sparse (TV% / Goals) | Passive TV (TV% / Goals) | Action-Triggered TV (TV% / Goals) | Persistive AR(1) (TV% / Goals) | Non-Stat. Oscillator (TV% / Goals) | Hindsight Siphon (TV% / Goals) |
-|---|---:|---:|---:|---:|---:|---:|
-| `no_curiosity` | 0.9% / 3,943 | 0.2% / 10,641 | 0.7% / 8,982 | 1.3% / 6,374 | 0.7% / 8,885 | 1.6% / 4,456 |
-| `icm` (+ `obs_rms`) | 0.0% / 11,428 | 0.1% / 10,384 | 2.3% / 13,846 | 0.1% / 6,561 | 1.7% / 11,564 | 3.3% / 10,562 |
-| `rnd` | 0.4% / 12,263 | 0.1% / 10,575 | **22.4%** / 9,082 | **44.2%** / 5,292 | 2.3% / 11,043 | 1.0% / 11,192 |
-| **`noveld` (ERIR)** | **0.0% / 18,274** | **0.0% / 15,555** | 4.9% / **16,571** | **0.0% / 17,926** | 7.2% / **15,415** | 1.4% / **16,916** |
-| `ensemble_disagreement` | 0.1% / 14,298 | 0.1% / 12,363 | 7.2% / 5,691 | 3.1% / 11,814 | **30.8%** / 6,883 | 4.1% / 6,922 |
-| `gamma_progress` | 0.1% / 7,389 | 0.4% / 8,370 | **0.9%** / 9,186 | **0.3%** / 10,225 | 1.2% / 9,531 | **0.1%** / 2,988 |
-| `hindsight_curiosity` | 0.0% / 16,423 | 0.1% / 12,594 | **29.0%** / 2,660 | **52.5%** / 367 | 4.6% / 4,258 | **17.0%** / 4,238 |
-| `variational_empowerment` | 10.8% / 3 | 12.0% / 2 | 14.0% / 2 | 15.7% / 2 | 14.7% / 4 | 14.9% / 1 |
-| **`gehc` (Ours)** | 0.2% / 5,527 | 0.2% / 4,830 | **0.1%** / 12,243 | 20.7% / 2,840 | **0.0%** / 6,147 | 12.7% / 1,312 |
-
-### Key Scientific Takeaways
-
-1. **Episodic Restriction (`NovelD` with `(cell_id, has_key)` ERIR) Dominates Sparse Goal Discovery Across All 6 Regimes** (`15,415–18,274` solves) AND achieves **47.9% coverage & 6,048–11,944 goal hits completely reward-free (`ext_coef = 0.0`)** — because limiting intrinsic bonus to 1 visit per `(cell, key)` per episode structurally prevents local trap fixation. *(Requires discrete/hashed episodic state identity.)*
-2. **RND & $\beta$-VAE Hindsight Collapse Under Stochastic Traps**: On `persistive_noise` (and reward-free `action_triggered_tv`), `RND` hits **44.2%–77.0%** TV fixation and $\beta$-VAE `hindsight_curiosity` hits **49.8%–67.1%** TV fixation because standard Gaussian KL penalizes exogenous noise bits.
-3. **Ensemble Disagreement Achieves Near-Perfect Off-Policy AUROC (`0.973–0.999`) Yet Fails on Non-Stationary Oscillators** (`30.8%` trap rate sparse-reward; **`49.4%` trap / `87.6%` dwell** reward-free!).
-4. **Variational Empowerment Is Conservatively Locked Near Start States** (`50%–70%` Room A dwell, `1–4` goals across all 6 regimes), empirically confirming PGIS `mech_variational_empowerment`'s competence-vs-exploration trade-off.
-5. **GEHC Achieves Lowest Trap Rate on Action-Triggered TV (`0.1%`, `12,243` goals) and Fast Oscillators (`0.0%`)**, while **honestly failing our own red-team attacks** on slow oscillators (`period = 512, 1024` $\implies$ `98%` trap) and `deceptive_hindsight_siphon` (where ablating hindsight boosts solves 641×!).
-
----
-
-## Adversarial Stress Tests & Self-Falsification
-
-<p align="center">
-  <img src="diagrams/epistemic_aleatoric_separation.png" alt="Epistemic vs Aleatoric Separation and Pre-Update Invariant Proof" width="100%" />
-</p>
-
-<p align="center">
-  <img src="diagrams/ablation_and_redteam_sweeps.png" alt="GEHC Ablations, Hyperparameter Sweeps, and Red-Team Breakpoints" width="100%" />
-</p>
-
-- **Pre-Update Invariant Proof** *(Fig. 5b)*: Scoring `gamma_progress` *after* the identical 8-minibatch update loop increases TV fixation **5.9×** (`0.9% -> 5.3%`) and cuts coverage from `27.9%` to `19.8%`.
-- **Half-Normal Clamping Bias** *(Red-Team C1)*: Clamping `gamma_progress` sample-wise to `>= 0` increases TV trigger **4.8×** (`1.4% -> 6.7%`) and cuts AUROC (`0.561 -> 0.393`).
-- **Attentional Indifference** *(Fig. 6b)*: Pushing $\gamma$ from `0.90` to `0.998` causes TV fixation to jump from `0.1%` to **`30.1%`** and goals to collapse `7,927 -> 31`.
-- **$\beta_{\text{KL}}$ Phase Transition** *(Fig. 6c)*: Crossing $\beta_{\text{KL}} = 0.05$ flips $\beta$-VAE hindsight from `1.4%` to **`98.1%`** TV fixation (`99.9%` dwell).
-- **Breaking Our Own `GEHC`** *(Fig. 6d)*: Slowing the oscillator to `period = 512, 1024` (exceeding `world_slow`'s ~1,100-step horizon) drives `GEHC` trap rate to **`98.4%`**! Full details in [`ADVERSARIAL_ANALYSIS.md`](ADVERSARIAL_ANALYSIS.md).
+- **Surviving strict Holm-Bonferroni ($\alpha = 0.05$ across 180 tests):**
+  - `persistive_noise`: `noveld_oracle` (10/10) > `noveld_simhash` (0/10), $p_{\text{raw}} = 1.08 \times 10^{-5}$, $p_{\text{holm}} = 0.0019$, $p_{\text{bh}} = 0.0010$.
+  - `persistive_noise`: `oracle_count` (10/10) > `noveld_simhash` (0/10), $p_{\text{raw}} = 1.08 \times 10^{-5}$, $p_{\text{holm}} = 0.0019$, $p_{\text{bh}} = 0.0010$.
+  - `persistive_noise`: `ensemble_disagreement` (9/10) > `noveld_simhash` (0/10), $p_{\text{raw}} = 0.0001$, $p_{\text{holm}} = 0.0212$, $p_{\text{bh}} = 0.0071$.
+- **Surviving Benjamini-Hochberg FDR ($q \le 0.05$):**
+  - `clean_sparse`: `ensemble_disagreement` (10/10), `icm` (9/10), `noveld_simhash` (9/10), `noveld_oracle` (9/10), `hindsight_bvae_proxy` (9/10) > `no_curiosity` (2/10) ($p_{\text{bh}} \in [0.0143, 0.0493]$).
+  - `action_triggered_tv`: `noveld_oracle` (9/10) > `noveld_simhash` (1/10) ($p_{\text{bh}} = 0.0179$) and `no_curiosity` (2/10) ($p_{\text{bh}} = 0.0493$); `oracle_count` (8/10) > `noveld_simhash` (1/10) ($p_{\text{bh}} = 0.0493$).
+  - `persistive_noise`: `icm` (8/10) > `noveld_simhash` (0/10) ($p_{\text{bh}} = 0.0143$); `noveld_oracle` / `oracle_count` (10/10) and `ensemble_disagreement` (9/10) > `hindsight_bvae_proxy` (2/10) and `gehc` (2/10) ($p_{\text{bh}} \in [0.0143, 0.0493]$).
+  - `deceptive_hindsight_siphon`: `noveld_oracle` (9/10) and `icm` (8/10) > `gamma_progress` (1/10) ($p_{\text{bh}} \in [0.0179, 0.0493]$).
 
 ---
 
-## Dual-GPU Hardware Scaling & Integrity Audit
+## Visual Diagnostics (Generated Directly from `results/runs.jsonl.gz`)
 
-<p align="center">
-  <img src="diagrams/gpu_scaling_and_sympy.png" alt="Dual-GPU Scaling and Fisher-Rao Geometry" width="100%" />
-</p>
+### 1. Greedy Solve Rates (Wilson 95% CI) & Pure Reward-Free Exploration
 
-| Device (`calisota`) | Architecture | `B=64` (steps/s) | `B=128` (steps/s) | `B=256` (steps/s) | `B=512` (steps/s) | Peak VRAM (`B=512`) |
-|---|---|---:|---:|---:|---:|---:|
-| CPU (32-thread) | x86_64 | 33,965 | 44,545 | 51,821 | — | 0 MiB |
-| `cuda:0` RTX 4080 SUPER | Ada `sm_89` | 27,151 | 43,468 | 67,636 | **87,869** | 81.2 MiB |
-| `cuda:1` RTX 5070 | Blackwell `sm_120` | 25,842 | 42,152 | 63,231 | **84,667** | 81.2 MiB |
+![Solve Rate and Reward-Free Exploration](diagrams/coverage_across_regimes.png)
 
-> **Blackwell `sm_120` Integrity Note**: Under PyTorch `2.11.0+cu128`, `torch.bool` reductions on `cuda:1` (`RTX 5070`) exhibited intermittent corruption under sustained multi-trial load (0% on `cuda:0`). We hardened `envs.py` using `int32` / `torch.nonzero` indexing and automatically replayed all 101 flagged trials on `cuda:0` via [`experiments/repair_and_finalize.py`](experiments/repair_and_finalize.py), guaranteeing **681/681** clean verified trials.
+### 2. Full Adversarial Vulnerability Matrix (Solve Rate, Behavioral `P(INTERACT|TV)`, Fixed-Horizon Coverage)
+
+![Adversarial Vulnerability Heatmap](diagrams/adversarial_vulnerability_heatmap.png)
+
+### 3. Pre-Update Invariant, Half-Normal Clamping Bias, & Procedural Layout Generalization
+
+![Epistemic Separation and Procedural Generalization](diagrams/epistemic_aleatoric_separation.png)
+
+### 4. True Surgical GEHC Ablations, $\gamma$/$\beta$ Sensitivity Sweeps, & Multi-Cycle Oscillator
+
+![Ablations and Red-Team Sweeps](diagrams/ablation_and_redteam_sweeps.png)
+
+### 5. Vectorized Hardware Throughput Scaling (Warmup + 3 Reps) & Exact Fisher-Rao Geometry
+
+![GPU Scaling and SymPy Geometry](diagrams/gpu_scaling_and_sympy.png)
 
 ---
 
-## Quickstart & Reproducibility
+## What Changed in v2 (Response to Hostile-Referee Audit)
+
+Following v1 (`commit 89559d2`), an external technical audit ([recommendations.md](recommendations.md)) identified critical mathematical, experimental, and statistical defects. Every actionable defect was resolved before running the v2 campaign:
+
+| Audit Issue | v1 Defect (`89559d2`) | v2 Fix (`4c1c4b1` + 930 Single-GPU Trials) |
+| :--- | :--- | :--- |
+| **Fisher-Rao formula bug (`R2.1`)** | `2*asin(sqrt(0.5*||sqrt(p)-sqrt(q)||^2))` ($\approx 0.71\times$ true distance) | Exact `4*asin(0.5*||sqrt(p)-sqrt(q)||_2) == 2*acos(BC)`, verified symbolically & on 1,000 random interior simplex pairs |
+| **GEHC white-noise autoencoding (`R2.3`/`R5.11`)** | Scoring $\gamma$-LP on `z_hindsight` leaked `+0.362` positive drift on white noise | Trained with 25% prior-zero dropout and scored dual $\gamma$-LP + Fisher-Rao at `z = 0` (passes white-noise vanishing test) |
+| **Dual-GPU & `cuda:1` corruption (`R1.1`/`R1.9`)** | Mixed `cuda:0`/`cuda:1` execution + silent Blackwell label corruption (`AUROC > 1.0`) | 100% single-GPU `cuda:0` (RTX 4080 SUPER) from clean git SHA; runtime wall-collision assert immediately caught `cuda:1` |
+| **Oracle NovelD conflation (`R4.1`)** | Only privileged `(cell, key)` NovelD tested | Added fair observation-only `noveld_simhash` + explicit `oracle_count` (`1/√N`) upper bound |
+| **Broken/confounded metrics (`R3.1`–`R3.5`)** | Mean `total_goals`, early-termination coverage, TV trigger confounded by dwell | Held-out 64-ep greedy solve (Wilson 95% CI), 200-step fixed-horizon coverage (IQM), behavioral `P(INTERACT\|TV)`, Holm & BH-FDR |
+| **Confounded ablation (`R2.13`)** | `no_gamma_progress` substituted raw MSE instead of removing progress | Separated `gehc_no_gamma_true_removal` (`prog = 0`) from `gehc_progress_to_raw_error` |
+| **Underpowered oscillator & fixed map (`R3.9`/`R3.11`)** | Single-cycle `period = 640`, fixed maze only | Multi-cycle oscillator ($\ge 12 \times \text{period}$ env steps = $\ge 3$ cycles) + 10-seed procedural randomized TV & pillar layouts |
+| **Missing raw data & tests (`R1.12`/`R5.4`–`R5.11`)** | `.gitignore`d raw JSONs; 6 smoke tests | Published [`results/runs.jsonl.gz`](results/runs.jsonl.gz) (3.6 MB) + SHA-256 + `requirements.lock` + **27 unit/property tests** |
+
+All v1 claims relying on cross-suite `total_goals` ratios, mixed-GPU runs, or unverified GEHC dominance are formally withdrawn in favor of the single-GPU v2 findings above.
+
+---
+
+## Reproducibility & Quickstart
+
+### Environment Setup
 
 ```bash
-# 1. Clone and create virtual environment (PyTorch CUDA 12.8 for Ada + Blackwell GPUs)
 git clone https://github.com/danindiana/epistemic-curiosity-lab.git
 cd epistemic-curiosity-lab
 uv venv .venv --python 3.12
-uv pip install --python .venv/bin/python torch --index-url https://download.pytorch.org/whl/cu128
 uv pip install --python .venv/bin/python -e ".[dev]"
+```
 
-# 2. Run all 5 PGIS SymPy formal proofs + 21 pytest unit/invariant/GPU checks
+Exact dependency versions used for the v2 campaign are pinned in [`requirements.lock`](requirements.lock).
+
+### Verify Code, SymPy Identities, Unit Tests, and Raw Archive Integrity
+
+```bash
+.venv/bin/ruff check src tests experiments
 .venv/bin/python -m epistemic_curiosity.symbolic_verify
 .venv/bin/pytest -v
-.venv/bin/ruff check src tests experiments
+sha256sum results/runs.jsonl.gz
+```
 
-# 3. Run a fast single-GPU trial
-.venv/bin/python -c "
-from epistemic_curiosity.ppo import PPOConfig, run_experiment
-res = run_experiment(PPOConfig(method='gehc', regime='action_triggered_tv', num_updates=40), device='cuda:0')
-print(res['summary'])
-"
+### Re-Aggregate & Re-Render All 7 Diagrams from Published Raw Data (~3 seconds)
 
-# 4. Reproduce the full 681-run dual-GPU campaign and regenerate all 7 diagrams
-.venv/bin/python experiments/run_full_suite.py --results-dir results --seeds 5
+```bash
 .venv/bin/python experiments/generate_diagrams.py
 ```
 
----
+### Re-Run the Full 930-Trial Single-GPU Campaign (~1h 48m on RTX 4080 SUPER)
 
-## Repository Layout & Session Documents
-
-```text
-epistemic-curiosity-lab/
-├── README.md                          # Project overview, equations, results & reproducibility
-├── SESSION.md                         # topicsystemtimedate session record
-├── LITERATURE_SYNTHESIS.md            # PGIS 6-category epistemic synthesis & Final Evidence Audit
-├── ADVERSARIAL_ANALYSIS.md            # Red-team audit, failure proofs & GEHC self-falsification
-├── EXECUTION_LOG.md                   # Chronological command, GPU & verification log
-├── LICENSE                            # MIT License
-├── pyproject.toml                     # Package config, pytest & ruff settings
-├── assets/
-│   ├── logo.png                       # 1024x1024 custom emblem logo
-│   └── logo.svg                       # Scalable vector emblem logo
-├── diagrams/                          # 7 high-DPI publication figures
-│   ├── architecture_gehc.png
-│   ├── pgis_mechanism_taxonomy.png
-│   ├── coverage_across_regimes.png
-│   ├── adversarial_vulnerability_heatmap.png
-│   ├── epistemic_aleatoric_separation.png
-│   ├── ablation_and_redteam_sweeps.png
-│   └── gpu_scaling_and_sympy.png
-├── results/
-│   ├── aggregated_summary.json        # Complete bootstrap-CI & Welch/MWU statistics (681 runs)
-│   ├── symbolic_verification.json     # Machine-readable 5/5 SymPy proof report
-│   └── gpu_scaling.json               # CPU vs RTX 4080 SUPER vs RTX 5070 scaling table
-├── src/epistemic_curiosity/
-│   ├── envs.py                        # CurioMazeGPU (6 adversarial regimes on CUDA)
-│   ├── mechanisms.py                  # 9 PGIS-grounded curiosity engines + GEHC
-│   ├── ppo.py                         # Dual-Head PPO + off-policy AUROC diagnostic probe
-│   ├── symbolic_verify.py             # Executable SymPy PGIS invariant/counterexample suite
-│   ├── runner.py                      # Dual-GPU parallel harness & red-team probes
-│   ├── analysis.py                    # Bootstrap CIs, Welch/MWU tests & aggregation
-│   └── plotting.py                    # 7-figure publication diagram generator
-├── experiments/
-│   ├── run_full_suite.py              # Full 681-run campaign CLI
-│   ├── generate_diagrams.py           # Aggregation + diagram rendering CLI
-│   └── repair_and_finalize.py         # Automated integrity auditor & cuda:0 replay tool
-└── tests/
-    └── test_curiosity_lab.py          # 21 symbolic, metric, invariant & GPU tests
+```bash
+.venv/bin/python experiments/run_full_suite.py \
+  --results-dir results \
+  --device cuda:0 \
+  --workers 4 \
+  --seeds 10 \
+  --num-updates 55
 ```
 
 ---
 
-## PGIS Provenance Bibliography
+## Repository Structure
 
-All corpus references carry explicit PGIS `paper_hash`, filename, and orthogonal provenance status (see [`LITERATURE_SYNTHESIS.md`](LITERATURE_SYNTHESIS.md) for full 6-category epistemic breakdown):
+```text
+epistemic-curiosity-lab/
+├── assets/
+│   ├── logo.jpg                           # Project emblem
+│   └── logo.svg                           # Vector fallback logo
+├── diagrams/                              # 7 publication-grade figures (generated from runs.jsonl.gz)
+├── experiments/
+│   ├── run_full_suite.py                  # Clean single-GPU 930-trial JSONL campaign runner
+│   └── generate_diagrams.py               # Wilson/IQM/Holm-FDR aggregation + 7-figure generator
+├── results/
+│   ├── README.md                          # Raw JSONL schema & SHA-256 verification guide
+│   ├── runs.jsonl.gz                      # Complete 930-trial raw dataset (3.6 MB compressed)
+│   ├── manifest.json                      # Exact git SHA (4c1c4b1), device, seeds & checksums
+│   ├── aggregated_summary.json            # Full Wilson CIs, IQMs, & 180 pairwise Fisher tests
+│   ├── symbolic_verification.json         # 4/4 SymPy analytical identity & consistency checks
+│   └── gpu_scaling.json                   # Warmup + 3-rep median/IQR scaling + cuda:1 quarantine
+├── src/epistemic_curiosity/
+│   ├── campaign.py                        # Single source of truth for regimes, methods & sweeps
+│   ├── envs.py                            # Vectorized GPU CurioMaze + procedural layout + probe
+│   ├── mechanisms.py                      # 11 curiosity modules + exact Fisher-Rao + GEHC v2
+│   ├── ppo.py                             # Dual-head PPO + held-out greedy & fixed-horizon eval
+│   ├── runner.py                          # Crash-safe resumable JSONL worker pool + scaling
+│   ├── analysis.py                        # Wilson CIs, rliable IQM, Holm/BH-FDR Fisher tests
+│   ├── plotting.py                        # 7-figure dark-theme plotting suite
+│   └── symbolic_verify.py                 # 4 SymPy identity & finite-SGD consistency checks
+├── tests/test_curiosity_lab.py            # 27 unit, invariant, white-noise & determinism tests
+├── ADVERSARIAL_ANALYSIS.md                # Full v2 adversarial stress tests & failure boundaries
+├── LITERATURE_SYNTHESIS.md                # PGIS literature synthesis & epistemic taxonomy
+├── SESSION.md                             # Session narrative & v1 -> v2 scientific arc
+├── EXECUTION_LOG.md                       # Chronological command, test & campaign audit log
+├── recommendations.md                     # External hostile-referee audit that drove v2
+├── requirements.lock                      # Exact pinned environment lockfile
+└── pyproject.toml                         # Package & Ruff/PyTest configuration (Python >=3.12)
+```
 
-- **[P1]** `BAICS_16.pdf` — *Active World Model Learning (AWML) with $\gamma$-Progress* (ICLR 2020 BAICS) · `hash:987fba25a8457442` · **`source_verified`** (verbatim PDF attested)
-- **[P2]** `Curiosity in Hindsight Intrinsic Exploration in Stochastic Environments.pdf` — Jarrett, Tallec, Altché, Mesnard, Munos, Valko · `hash:0bf040eca1be65a8` · **`source_available`** (verbatim PDF attested)
-- **[P3]** `Curiosity-driven Exploration by Self-supervised Prediction.pdf` — Pathak et al. (ICML 2017) · `hash:aa44630a1af34abb` · **`source_verified`** (verbatim PDF attested)
-- **[P4]** `2502.15820v2.pdf` — *Universal AI Maximizes Variational Empowerment* · `arXiv:2502.15820v2` · `hash:7c0e8857949a669a` · **`source_verified`**
-- **[P5]** `d428d_7_622e_f4363fceae11f4a3576-Paper.pdf` — *NovelD: A Simple yet Effective Exploration Criterion* · `hash:38340dfc3e483d92` · **`extraction_only`** *(provenance gap disclosed)*
-- **[P6]** `Variational Information Maximisation for Intrinsically Motivated Reinforcement Learning.pdf` — Mohamed & Rezende · `hash:15b647ddc19e848c` · **`extraction_only`** *(provenance gap disclosed)*
-- **[P7]** `2209.08890v1.pdf` — *An Information-theoretic Perspective on Intrinsic Motivation in RL* · `arXiv:2209.08890v1` · `hash:9bc40988d0883bdf` · **`extraction_only`** *(provenance gap disclosed)*
-- **[P8]** `Exploration by Random Network Distillation.pdf` — Burda et al. (ICLR 2019) · `arXiv:1810.12894` · `hash:07ceae9300d9ba58` · **`source_verified`**
+---
+
+## References
+
+- **Agarwal, R., Schwarzer, M., Castro, P. S., Courville, A., & Bellemare, M. G. (2021).** *Deep Reinforcement Learning at the Edge of the Statistical Precipice.* NeurIPS 2021. (IQM & bootstrap CIs.)
+- **Burda, Y., Edwards, H., Storkey, A., & Klimov, O. (2019).** *Exploration by Random Network Distillation.* ICLR 2019. *(PGIS concept: `concept:rnd`.)*
+- **Jarrett, D., Tallec, C., Altché, F., Mesnard, T., Munos, R., & Valko, M. (2023).** *Curiosity in Hindsight: Intrinsic Exploration in Stochastic Environments.* ICML 2023. *(PGIS: `paper:0bf040eca1`, `mech_hindsight_curiosity_invariance`.)*
+- **Kim, K., Sano, M., De Freitas, J., Haber, N., & Yamins, D. (2020).** *Active World Model Learning with Progress Curiosity.* ICML 2020 / ICLR 2020 BAICS Workshop. *(PGIS: `BAICS_16.pdf`, `mech_learning_progress_gamma`.)*
+- **Mohamed, S., & Rezende, D. J. (2015).** *Variational Information Maximisation for Intrinsically Motivated Reinforcement Learning.* NeurIPS 2015. *(PGIS: `mech_variational_empowerment`.)*
+- **Pathak, D., Agrawal, P., Efros, A. A., & Darrell, T. (2017).** *Curiosity-driven Exploration by Self-supervised Prediction.* ICML 2017. *(PGIS: `concept:icm`.)*
+- **Pathak, D., Gandhi, D., & Gupta, A. (2019).** *Self-Supervised Exploration via Disagreement.* ICML 2019.
+- **Tang, H., Houthooft, R., Foote, D., Stooke, A., Chen, X., Duan, Y., Schulman, J., De Turck, F., & Abbeel, P. (2017).** *#Exploration: A Study of Count-Based Exploration for Deep Reinforcement Learning.* NeurIPS 2017. (SimHash observation-only state counts.)
+- **Zhang, T., Xu, H., Wang, X., Wu, Y., Keutzer, K., Gonzalez, J. E., & Tian, Y. (2021).** *NovelD: A Simple yet Effective Exploration Criterion.* NeurIPS 2021.
+
+---
+
+*Research scope note: This project was conceived, audited, fixed, and benchmarked within a single-day computational session on a local workstation (`calisota`, RTX 4080 SUPER) using a synthetic 13×13 vectorized sparse-reward gridworld. All empirical conclusions apply specifically to this environment family and hyperparameter budget and should not be over-generalized to pixel-based Atari/MiniGrid benchmarks without further testing.*

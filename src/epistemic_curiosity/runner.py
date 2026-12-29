@@ -368,57 +368,63 @@ def benchmark_gpu_scaling(output_path: pathlib.Path, reps: int = 3) -> dict[str,
     batch_sizes = [32, 64, 128, 256, 512]
     devices = ["cpu"] + [f"cuda:{i}" for i in range(torch.cuda.device_count())]
     rows: list[dict[str, Any]] = []
+    device_errors: dict[str, str] = {}
 
     for dev in devices:
         dev_label = torch.cuda.get_device_name(dev) if dev.startswith("cuda") else "CPU (32-thread)"
-        for bsz in batch_sizes:
-            if dev == "cpu" and bsz > 256:
-                continue
-            cfg = PPOConfig(
-                method="gehc",
-                regime="action_triggered_tv",
-                seed=0,
-                num_envs=bsz,
-                rollout_steps=32,
-                num_updates=6,
-                minibatch_size=min(1024, bsz * 16),
-                obs_rms_warmup_steps=0,
-                eval_episodes=0,
-            )
-            # Untimed warmup run to eliminate CUDA context & cuBLAS init skew (R6.7)
-            run_experiment(cfg, device=dev)
+        try:
+            for bsz in batch_sizes:
+                if dev == "cpu" and bsz > 256:
+                    continue
+                cfg = PPOConfig(
+                    method="gehc",
+                    regime="action_triggered_tv",
+                    seed=0,
+                    num_envs=bsz,
+                    rollout_steps=32,
+                    num_updates=6,
+                    minibatch_size=min(1024, bsz * 16),
+                    obs_rms_warmup_steps=0,
+                    eval_episodes=0,
+                )
+                # Untimed warmup run to eliminate CUDA context & cuBLAS init skew (R6.7)
+                run_experiment(cfg, device=dev)
 
-            sps_reps: list[float] = []
-            peak_mb = 0.0
-            for r_idx in range(reps):
-                if dev.startswith("cuda"):
-                    torch.cuda.set_device(torch.device(dev))
-                    torch.cuda.reset_peak_memory_stats(dev)
-                res = run_experiment(PPOConfig(**{**asdict(cfg), "seed": r_idx + 1}), device=dev)
-                sps_reps.append(float(res["summary"]["steps_per_sec"]))
-                if dev.startswith("cuda"):
-                    peak_mb = max(peak_mb, float(torch.cuda.max_memory_allocated(dev) / (1024**2)))
+                sps_reps: list[float] = []
+                peak_mb = 0.0
+                for r_idx in range(reps):
+                    if dev.startswith("cuda"):
+                        torch.cuda.set_device(torch.device(dev))
+                        torch.cuda.reset_peak_memory_stats(dev)
+                    res = run_experiment(PPOConfig(**{**asdict(cfg), "seed": r_idx + 1}), device=dev)
+                    sps_reps.append(float(res["summary"]["steps_per_sec"]))
+                    if dev.startswith("cuda"):
+                        peak_mb = max(peak_mb, float(torch.cuda.max_memory_allocated(dev) / (1024**2)))
 
-            arr = np.asarray(sps_reps, dtype=np.float64)
-            q25, med, q75 = np.percentile(arr, [25, 50, 75])
-            row = {
-                "device": dev,
-                "device_name": dev_label,
-                "num_envs": bsz,
-                "steps_per_sec": float(med),
-                "steps_per_sec_q25": float(q25),
-                "steps_per_sec_q75": float(q75),
-                "reps": reps,
-                "peak_vram_mb": peak_mb,
-            }
-            rows.append(row)
-            print(
-                f"[gpu_scale] {dev} ({dev_label}) B={bsz:4d} -> "
-                f"median={med:9.1f} [IQR {q25:.0f}–{q75:.0f}] steps/s | peak_vram={peak_mb:.1f} MiB",
-                flush=True,
-            )
+                arr = np.asarray(sps_reps, dtype=np.float64)
+                q25, med, q75 = np.percentile(arr, [25, 50, 75])
+                row = {
+                    "device": dev,
+                    "device_name": dev_label,
+                    "num_envs": bsz,
+                    "steps_per_sec": float(med),
+                    "steps_per_sec_q25": float(q25),
+                    "steps_per_sec_q75": float(q75),
+                    "reps": reps,
+                    "peak_vram_mb": peak_mb,
+                }
+                rows.append(row)
+                print(
+                    f"[gpu_scale] {dev} ({dev_label}) B={bsz:4d} -> "
+                    f"median={med:9.1f} [IQR {q25:.0f}–{q75:.0f}] steps/s | peak_vram={peak_mb:.1f} MiB",
+                    flush=True,
+                )
+        except Exception as exc:  # noqa: BLE001 — isolate faulty/incompatible CUDA devices cleanly
+            err_msg = f"{type(exc).__name__}: {exc}"
+            device_errors[f"{dev} ({dev_label})"] = err_msg
+            print(f"[gpu_scale] QUARANTINED {dev} ({dev_label}) due to runtime error: {err_msg}", flush=True)
 
-    payload = {"rows": rows}
+    payload = {"rows": rows, "device_errors": device_errors}
     output_path.write_text(json.dumps(payload, indent=2))
     return payload
 

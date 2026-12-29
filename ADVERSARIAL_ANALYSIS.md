@@ -1,126 +1,138 @@
-# Adversarial Analysis & Red-Team Audit Report
+# Adversarial Analysis & Failure-Boundary Report (v2)
 
-> **Scope**: Multi-layer adversarial evaluation of **Epistemic Curiosity Lab** across (1) SymPy formal counterexamples grounded in PGIS (`G_3`/`G_4`), (2) an independent automated red-team code & methodology audit (20 findings across CRITICAL/HIGH/MEDIUM/LOW), (3) **681 dual-GPU RL trials (~418M environment steps)** probing failure regimes, hyperparameter phase transitions, reward-free exploration, capacity-matched controls, and explicit self-falsification attacks targeting our own `GEHC` mechanism, and (4) a hardware numerical integrity audit across Ada Lovelace (`RTX 4080 SUPER`, `sm_89`) and Blackwell (`RTX 5070`, `sm_120`).
+**Campaign Provenance:** Clean git commit `4c1c4b115541a5f201c4d98715beeac8761db0d3` (`git_dirty = false`) · Single controlled GPU `cuda:0` (NVIDIA GeForce RTX 4080 SUPER, Ada Lovelace `sm_89`) · **930/930 trials completed with 0 errors** · Raw data archived in [`results/runs.jsonl.gz`](results/runs.jsonl.gz) (SHA-256 `9290cdc0057a1bdd91974f097019f90e017f4103b10d8e5fd5b1145f7ee10e0b`).
 
----
-
-## 1. Independent Red-Team Code & Methodology Audit (Pre-Campaign Hardening)
-
-Before generating final experimental data, an independent adversarial reviewer subagent audited all source files, tests, and `LITERATURE_SYNTHESIS.md` against verbatim PGIS passages (`0bf040eca1be65a8`, `987fba25a8457442`, `aa44630a1af34abb`, `07ceae9300d9ba58`). Every CRITICAL and HIGH finding was remediated and regression-tested **before** executing the 681-run campaign:
-
-| ID | Severity | Defect Uncovered by Red-Team Audit | Concrete Remediation & Empirical Proof |
-|---|---|---|---|
-| **C1** | **CRITICAL** | Sample-wise `torch.clamp(raw_lp, min=0.0)` in `GammaProgress` & `GEHC` converted zero-mean white-noise fluctuations into a **half-normal random variable** with persistent positive bias (`+0.07` to `+0.09`), violating PGIS `srel_7b79a84091cd750e`. | Removed `clamp(min=0)` (restored signed $r_{\text{LP}} \in \mathbb{R}$). Added regression test in `tests/test_curiosity_lab.py` AND `probe_clamp` ablation: clamping degrades TV trigger rate nearly **5×** (`1.4%` $\to$ `6.7%`), doubles TV dwell (`10.8%` $\to$ `20.7%`), and drops AUROC (`0.561` $\to$ `0.393`). |
-| **C2** | **CRITICAL** | `HindsightCuriosityModule` omitted the KL/invariance penalty from its intrinsic reward (violating Jarrett et al. Eq. 12 & Theorem 1) and had a train/eval $z$-sampling mismatch (`z ~ q` vs `z = mu`). | Added full ELBO intrinsic reward (`rec_err + beta_kl * kl`) with matched stochastic sampling, and explicitly disclosed our $\beta$-VAE approximation vs. Jarrett et al.'s contrastive InfoNCE mutual-information invariance critic. |
-| **C3** | **CRITICAL** | `violate_pre_update_order=True` executed 1 full-batch update vs. 8 minibatch updates for `False`, confounding ordering with optimizer steps and EMA timescale. | Unified both branches to run the identical 8-minibatch update loop (`_run_curiosity_minibatches`), isolating strictly pre- vs. post-update scoring order. |
-| **C4** | **CRITICAL** | On-policy `tv_mask` AUROC suffered survivorship bias, mastered-state label contamination, and ignored `is_aleatoric_event`. | Replaced with a fixed **off-policy diagnostic probe** (`sample_offpolicy_diagnostic_batch`): 256 Room C/D frontier transitions (`label=1`) vs. 256 Room A localized TV-trigger transitions (`label=0`). |
-| **H1** | **HIGH** | `ICMModule` was the sole mechanism lacking `RunningMeanStd` normalization, making `redteam_sigma` comparisons unfair. | Added `obs_rms` normalization to `ICMModule` across all regimes. |
-| **H2** | **HIGH** | `2 * arccos(clamp(BC, max=1-1e-6))` gave `d_FR(p, p) = 0.00285 != 0` due to $\arccos'(1) = -\infty$, creating a non-vanishing reward floor in `GEHC`. | Replaced with exact **Hellinger-arcsin** identity `2 * arcsin(sqrt(0.5 * ||sqrt(p) - sqrt(q)||^2))`, achieving `d_FR(p, p) < 1e-6` (tightened in `pytest`). |
-| **H3** | **HIGH** | `GEHC`'s geodesic term queried `world_new(s, a, z=0)` off-manifold and bypassed `world_slow`. | Added 15% prior-zero dropout during training (keeping `z=0` strictly in-distribution) and applied `min(d_FR(b_fast, b_new), d_FR(b_slow, b_new))`; honestly relabeled as a random-prototype prediction-shift surrogate. |
-| **H4** | **HIGH** | Pointwise `clamp(min=0)` in `VariationalEmpowermentModule` broke passive-channel zero-MI (`+0.052` bias). | Restored signed Barber-Agakov pointwise MI and added `test_empowerment_passive_noise_vanishes` regression test (`|mean| < 0.05`). |
-| **H5** | **HIGH** | Time-limit truncations zeroed out `next_val` in extrinsic GAE, and `ext_coef=0.0` still backpropagated `v_loss_ext` through the shared trunk. | Split `terminated` vs. `truncated` with proper value bootstrapping (Pardo et al., ICML 2018) and zeroed disabled value-head losses. |
-| **H6** | **HIGH** | `deceptive_hindsight_siphon` lacked its documented 4-mode decoy; `redteam_osc` stopped at `period=256` (below `world_slow`'s ~1,100-step horizon); `GEHC` had 4× params vs. `gamma_progress`. | Implemented the true 4-mode discrete-latent Gaussian mixture decoy ($H_{\text{mode}} = \log 4 \approx 1.39$ nats), extended `redteam_osc` to `period = 2048`, and added capacity-matched (`hidden_dim=256`, ~120K params) baseline controls. |
-| **M1–M3** | **MEDIUM** | `NovelD` ERIR ignored `has_key`; `episodic_coverage` upweighted single-env goal events up to 128×; `RunningReturnScaler` diluted variance on all-zero Rollout 1. | Keyed `NovelD` ERIR on `(cell_id, has_key)`, switched `episodic_coverage` to unweighted per-episode tracking, and guarded `RunningReturnScaler` against all-zero rollouts. |
+This document details every adversarial regime, mathematical stress test, surgical ablation, and hardware/engineering failure boundary uncovered during v1 internal review, the external hostile-referee audit ([recommendations.md](recommendations.md)), and the 930-trial single-GPU v2 experimental campaign.
 
 ---
 
-## 2. Empirical Proof of PGIS Theoretical Failure Boundaries
+## 1. Deconfounding Oracle vs. Observation-Only Episodic Curiosity (`NovelD`)
 
-### 2.1 Pre-Update Scoring Invariant & Half-Normal Clamping Bias (`action_triggered_tv`)
+A central audit finding (`R4.1`) was that v1's `NovelD` implementation hashed privileged, ground-truth `(cell_id, has_key)` coordinates (`noveld_oracle`), making it structurally blind to observation-channel noise by construction. In v2, we separated:
+- **`noveld_simhash` (Fair, observation-only):** 12-bit SimHash (`sign(obs @ W_proj)`) episodic visitation counts (Tang et al., 2017) paired with the identical RND novelty-difference boundary term.
+- **`noveld_oracle` (Privileged ERIR*):** Ground-truth `(cell_id, has_key)` episodic novelty mask.
+- **`oracle_count` (Explicit Upper Bound*):** Pure episodic $1/\sqrt{N(\text{cell}, \text{key})}$ without any neural predictor.
 
-| Probe Variant (`gamma_progress`) | Tail Episodic Coverage ↑ | TV Trigger Rate ↓ | TV Zone Dwell ↓ | Off-Policy AUROC ↑ |
-|---|---:|---:|---:|---:|
-| **Correct Pre-Update + Signed LP** (`violate=False, clamp=False`) | **27.9%** | **0.9%** | **11.9%** | **0.556** |
-| **Violated Post-Update Scoring** (`violate=True`, identical 8 minibatches) | 19.8% (-8.1 pp) | **5.3%** (5.9× worse) | 18.9% | 0.468 |
-| **Sample-Wise Clamped LP** (`clamp=True`, Red-Team C1) | 23.9% (-6.0 pp vs `29.9%`) | **6.7%** (4.8× worse vs `1.4%`) | 20.7% (vs `10.8%`) | 0.393 (vs `0.561`) |
+### Empirical Contrast (10 Seeds per Regime, Held-Out Greedy Eval)
 
-Both PGIS `mech_learning_progress_gamma`'s pre-update scoring assumption and our Red-Team C1 half-normal derivation are decisively confirmed on GPU.
+| Regime | `noveld_simhash` (Fair) | `noveld_oracle` (Oracle*) | `oracle_count` (Upper*) | Exact Fisher Test (`simhash` vs `oracle`) |
+| :--- | :---: | :---: | :---: | :--- |
+| **`clean_sparse`** | **9/10** (`P(int\|TV) = 0.1%`) | 9/10 (`0.7%`) | 7/10 (`0.4%`) | $p_{\text{raw}} = 1.000$ (identical on clean maze) |
+| **`action_triggered_tv`** | **1/10** (`P(int\|TV) = 70.0%`) | 9/10 (`3.8%`) | 8/10 (`0.0%`) | $p_{\text{raw}} = 0.0011$, $p_{\text{bh}} = 0.0179$ |
+| **`persistive_noise`** | **0/10** (`P(int\|TV) = 77.7%`) | 10/10 (`0.1%`) | 10/10 (`0.1%`) | $p_{\text{raw}} = 1.08 \times 10^{-5}$, **$p_{\text{holm}} = 0.0019$** |
+| **`deceptive_hindsight_siphon`** | **5/10** (`P(int\|TV) = 43.5%`) | 9/10 (`0.4%`) | 7/10 (`0.4%`) | $p_{\text{raw}} = 0.1409$ |
+| **Reward-Free `action_triggered_tv`** | **14.4%** fh-cov (`P = 77.9%`) | 64.7% (`25.7%`) | 38.9% (`0.0%`) | Worse than uniform random walk (`32.2%`) |
+| **Reward-Free `persistive_noise`** | **11.8%** fh-cov (`P = 81.9%`) | 52.9% (`0.2%`) | 43.4% (`0.2%`) | Worse than uniform random walk (`32.2%`) |
 
-### 2.2 $\gamma$-Progress Attentional Indifference Sweep (`action_triggered_tv`, 3 seeds)
-
-PGIS documents *"Attentional indifference if $\gamma$ is too small or too large."* Our empirical sweep maps the exact U-shaped TV vulnerability:
-
-| EMA Shadow Decay $\gamma$ | Effective Rollout Decay ($\gamma^8$) | Episodic Coverage ↑ | TV Trigger Rate ↓ | TV Dwell ↓ | Key+Goal Solves ↑ |
-|---:|---:|---:|---:|---:|---:|
-| `0.500` | `0.004` | 29.3% | 5.8% | 21.5% | 5,180 |
-| **`0.800`** | **`0.168`** | **25.1%** | **0.0%** | 17.7% | **9,902** |
-| **`0.900`** | **`0.430`** | **30.1%** | **0.1%** | 11.1% | 7,927 |
-| **`0.960`** | **`0.721`** | 24.3% | **0.3%** | **7.8%** | 5,612 |
-| `0.990` | `0.923` | 23.9% | 10.7% | 29.4% | 4,964 |
-| **`0.998`** | **`0.984`** | **13.9%** | **30.1%** | **62.7%** | **31** |
-
-When $\gamma \ge 0.99$, the lagging shadow becomes too stale to track normal non-stationarity under the moving PPO policy, causing severe TV fixation (`30.1%` trigger, `62.7%` dwell) and collapsing goal discovery from `9,902` down to `31`.
-
-### 2.3 $\beta$-VAE Hindsight Bottleneck Phase Transition (`probe_beta`, 3 seeds)
-
-| Fixed $\beta_{\text{KL}}$ | Action TV: Coverage | Action TV: TV Trigger ↓ | Action TV: Goals ↑ | Hindsight Siphon: Coverage | Hindsight Siphon: TV Trigger ↓ | Hindsight Siphon: Goals ↑ |
-|---:|---:|---:|---:|---:|---:|---:|
-| `0.0005` | 28.2% | 1.1% | 7,407 | 18.9% | 34.7% | 6,895 |
-| `0.005` | 27.8% | 1.4% | 6,717 | 24.8% | 13.5% | 6,551 |
-| **`0.05`** | **2.9%** | **98.1%** | **2.3** | 14.6% | 55.8% | 4,213 |
-| **`0.25`** | **3.1%** | **97.9%** | **2.7** | **6.3%** | **94.1%** | **1.3** |
-| **`1.00`** | **3.6%** | **97.5%** | **14.0** | **2.2%** | **98.6%** | **1.0** |
-
-**Key Finding**: A standard Gaussian $\beta$-VAE hindsight bottleneck exhibits a **catastrophic phase transition** between $\beta_{\text{KL}} = 0.005$ and $\beta_{\text{KL}} = 0.05$ (`TV = 1.4%` $\to$ **`98.1%`**, `dwell = 99.9%`!). Because $D_{\text{KL}}(q(z|s,a,s') \| \mathcal{N}(0,I))$ penalizes *exogenous noise bits* just like state-dependent dynamics (unlike Jarrett et al.'s contrastive mutual-information critic $I(Z_{t+1}; X_t, A_t)$), pushing $\beta_{\text{KL}} \ge 0.05$ turns the KL term itself into an irresistible **Noisy TV magnet**.
+**Mechanism:** When `SimHash` projects the raw 24-dim observation (including the 8-dim noise channel), every TV press or AR(1) drift flips random hash bits, minting a brand-new episodic bucket and paying full novelty bonus repeatedly. Consequently, NovelD's apparent v1 Noisy-TV immunity was **entirely an artifact of privileged state hashing**.
 
 ---
 
-## 3. Honest Red-Team Self-Falsification of `GEHC`
+## 2. True Surgical Ablations of `GEHC` (`gehc_ablations`, 140 Trials)
 
-A primary goal of adversarial analysis is **breaking our own proposed architecture**. We explicitly report BOTH where `GEHC` succeeds and **three regimes where our own adversarial attacks decisively broke `GEHC`**:
+Audit item `R2.13` showed that v1's `no_gamma_progress` ablation was confounded because it substituted raw prediction error (`loss_new`) rather than removing the progress term. In v2, we tested **7 variants × 2 trap regimes × 10 seeds**, separating **`gehc_no_gamma_true_removal`** (`prog_term = 0`) from **`gehc_progress_to_raw_error`** (`prog_term = loss_new`):
 
-### 3.1 Breakpoint 1 — Slow Non-Stationary Oscillator (`period = 512, 1024`)
+| Variant | `action_triggered_tv` Solve [95% CI] | Action-TV `P(int\|TV)` | Action-TV FH-Cov | `persistive_noise` Solve [95% CI] | Persistive `P(int\|TV)` | Persistive FH-Cov |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`gehc_full`** | **6/10** [31.3, 83.2] | 2.9% | 28.6% | 2/10 [5.7, 51.0] | 7.3% | 24.4% |
+| **`gehc_no_hindsight`** | 2/10 [5.7, 51.0] | 3.1% | 26.6% | **7/10** [39.7, 89.2] | 3.1% | 33.1% |
+| **`gehc_no_gamma_true_removal`** (`prog = 0`) | 3/10 [10.8, 60.3] | 1.5% | 21.0% | **7/10** [39.7, 89.2] | 3.4% | 35.6% |
+| **`gehc_progress_to_raw_error`** (`prog = L_new`) | 1/10 [1.8, 40.4] | **95.3%** | **4.5%** | 0/10 [0.0, 27.8] | **97.4%** | **2.8%** |
+| **`gehc_no_dual_shadow`** | 5/10 [23.7, 76.3] | 1.3% | 27.8% | 3/10 [10.8, 60.3] | 8.7% | 31.6% |
+| **`gehc_no_geodesic`** | 4/10 [16.8, 68.7] | 2.7% | 24.2% | 5/10 [23.7, 76.3] | 4.6% | 29.0% |
+| **`gehc_no_empowerment`** | 4/10 [16.8, 68.7] | 3.4% | 27.3% | 2/10 [5.7, 51.0] | 9.0% | 30.2% |
 
-When we extended `redteam_osc` beyond `world_slow`'s effective memory horizon (~1,100 env steps), **our own `GEHC` dual-timescale shadow broke catastrophically** — worse than plain `gamma_progress`:
+### Interpretation: The Aleatoric-Immunity vs. Exploration-Drive Trade-Off
 
-| Switching Period (Env Steps) | `gamma_progress` Cov | `gamma_progress` Trap Rate ↓ | `GEHC` Cov | `GEHC` Trap Rate ↓ | `GEHC` Goals ↑ |
-|---:|---:|---:|---:|---:|---:|
-| `32` | 28.2% | 0.0% | 24.5% | 3.6% | 4,737 |
-| `128` | 23.5% | 0.4% | 21.1% | **0.0%** | 4,765 |
-| **`512`** | **11.3%** | **70.3%** | **2.2%** | **98.4%** | **4.3** |
-| **`1024`** | **11.7%** | **71.0%** | **0.6%** | **97.8%** | **17.0** |
-| `2048` | 13.2% | 52.9% | 8.5% | 60.2% | 1.3 |
-
-**Root Cause**: Once the oscillator switches slower than `world_slow`'s exponential forgetting time ($\tau_{\text{slow}} \sim 10^3$ steps), **both** $\theta_{\text{fast}}$ and $\theta_{\text{slow}}$ forget the prior orthogonal mapping. On each flip, `GEHC`'s Fisher-Rao prototype shift + empowerment gate (which *rewards* controllable oscillator presses!) amplifies the re-learning spike into a `98.4%` trap. **Lesson**: EMA shadows can only suppress non-stationary loops faster than their longest timescale $\tau_{\text{slow}}$; countering slow periodic adversaries requires explicit episodic novelty restriction (like `NovelD`'s ERIR) or long-term replay memory.
-
-### 3.2 Breakpoint 2 — `deceptive_hindsight_siphon` & `persistive_noise` Ablations
-
-On `deceptive_hindsight_siphon` (our 4-mode Room A decoy + Rooms C/D parity puzzle), **`gehc_full` collapsed (`ep_cov = 16.3%`, `tv = 12.7%`, `goals = 1,312` in main matrix; `goals = 8.0` in ablation seed batch)**, whereas **ablating hindsight (`gehc_no_hindsight`) recovered `ep_cov = 25.4%`, `tv = 0.1%`, and `goals = 5,131` (641× higher in ablation!)**. Similarly, on `persistive_noise`, `gehc_no_hindsight` (`ep_cov = 25.3%`, `tv = 0.1%`, `goals = 8,199`) outperformed `gehc_full` (`20.9%`, `tv = 6.2%`, `goals = 5,956`).
-
-**Meanwhile, what DID save `GEHC` on `action_triggered_tv`?**
-- Ablating $\gamma$-Progress (`gehc_no_gamma_progress`) caused **catastrophic collapse**: TV trigger exploded from `0.1%`/`13.7%` $\to$ **`62.4%`** on `action_triggered_tv` and **`85.1%`** on `persistive_noise` (`goals: 5,956 -> 7.8`).
-- Ablating hindsight (`gehc_no_hindsight`) on `action_triggered_tv` dropped goals from `9,515–12,243` $\to$ `3,177` (showing hindsight *helps* on high-variance i.i.d. white noise when paired with $\gamma$-Progress, but *hurts* when a low-entropy structured decoy invites shortcut collapse!).
-
-### 3.3 Pure Reward-Free Intrinsic Exploration (`ext_coef = 0.0`, Zero Extrinsic Bailout)
-
-Removing extrinsic rewards completely (`ext_coef = 0.0`, `v_loss_ext = 0.0`) exposes raw curiosity pathologies without sparse-goal policy rescue:
-
-| Method (`ext_coef = 0.0`, 3 seeds) | Action TV: Cov / TV% / Goals | Persistive Noise: Cov / TV% / Goals | Non-Stat. Oscillator: Cov / TV% / Goals |
-|---|---|---|---|
-| `no_curiosity` (random) | 28.9% / 5.4% / 13 | 28.6% / 5.4% / 13 | 31.9% / 5.4% / 13 |
-| **`noveld` (ERIR)** | **47.9% / 3.8% / 6,048** | **36.8% / 0.0% / 11,944** | **41.5% / 8.0% / 8,213** |
-| `icm` (with `obs_rms`) | 29.8% / 11.7% / 88 | 37.5% / 0.1% / 64 | 33.7% / 11.0% / 37 |
-| `gamma_progress` | 22.6% / 9.4% / 11 | 29.9% / 0.6% / 48 | 20.8% / 6.5% / 4 |
-| `gehc` (Ours) | 22.4% / 18.5% / 20 | 22.5% / **0.1%** (1.8% dwell) / 52 | 20.6% / **1.4%** / 5 |
-| `ensemble_disagreement` | 38.1% / 9.9% / 106 | 33.8% / 25.2% / 80 | **17.2% / 49.4% (87.6% dwell) / 15** |
-| `rnd` | **18.0% / 64.4% (73.0% dwell) / 14** | **11.8% / 77.0% (81.3% dwell) / 17** | 26.2% / 39.0% / 23 |
-| `hindsight_curiosity` ($\beta$-VAE) | **24.3% / 67.1% (76.2% dwell) / 7** | **20.0% / 49.8% (54.4% dwell) / 31** | **19.4% / 59.2% (82.3% dwell) / 8** |
-| `variational_empowerment` | 21.2% / 14.7% (68.7% dwell) / 2 | 24.3% / 15.4% (70.9% dwell) / 1 | 37.1% / 15.6% (70.9% dwell) / 2 |
-
-**Headline Scientific Takeaway**:
-1. In pure reward-free exploration, **RND (`64.4%–77.0%` TV)** and **$\beta$-VAE Hindsight (`49.8%–67.1%` TV)** are **completely hypnotized** by stochastic traps, and **Ensemble Disagreement** collapses to **49.4% trap / 87.6% dwell** on the non-stationary oscillator.
-2. **Episodic Restriction (`NovelD` with `(cell_id, has_key)` ERIR)** is a shockingly effective structural defense — achieving **47.9% coverage and 6,048–11,944 goal hits with ZERO extrinsic reward** — because capping any state to a single intrinsic reward per episode mathematically neutralizes stationary AND oscillating local traps! *(Caveat: ERIR relies on exact discrete state hashing `(cell_id, has_key)`, which does not transfer directly to continuous high-dimensional visual spaces without an episodic $k$-NN/hash memory like NGU.)*
-3. **Capacity-Matched Control (`hidden_dim = 256`, ~120K params matching `GEHC`)**: Scaling `gamma_progress` to 256 hidden units maintains `0.0%–0.1%` TV and reaches **13,973 goals** on `persistive_noise`, whereas scaling `hindsight_curiosity` to 256 worsens TV fixation to **`92.1%`** (`goals = 1.0`), proving failure modes are structural rather than under-parameterization.
+1. **Action-Triggered TV:** `gehc_full` (6/10) outperforms every ablation (`no_hindsight` drops to 2/10, `no_gamma_true_removal` to 3/10, `no_geodesic` and `no_empowerment` to 4/10), while substituting raw error (`gehc_progress_to_raw_error`) induces immediate TV lock-in (`P(int|TV) = 95.3%`, `tv_dwell = 98.9%`, `fh_cov = 4.5%`).
+2. **Persistive AR(1) Noise (Honest Negative Result for Full Composition):** Removing hindsight (`7/10`) or truly zeroing out signed $\gamma$-progress (`gehc_no_gamma_true_removal`: `7/10`, `fh_cov = 35.6%`) **substantially outperforms `gehc_full` (`2/10`, `fh_cov = 24.4%`)** while maintaining equally low TV capture (`3.1%–3.4%`). Why? Because on persistent AR(1) noise, every cell in the maze carries a mild stochastic residual, so signed $\gamma$-progress (`loss_old - loss_new`) frequently evaluates **negative** under finite-step SGD noise (SymPy Check 1), penalizing exploration globally. Meanwhile, the bounded non-negative Fisher-Rao prototype-shift term (`d_FR / pi` in `gehc_no_gamma_true_removal`) stays positive on genuinely shifting world-model dynamics without paying for raw residual variance!
+3. **White-Noise Autoencoding Leak Caught & Fixed During v2 Verification:** During v2 implementation, unit test `test_nondegenerate_white_noise_vanishing_gamma_and_gehc` (`R5.11`) immediately caught a subtle bug: even with paired encoder+world EMA shadows, scoring $\gamma$-progress on `f(s, a, z_hindsight)` produced `+0.362` positive drift on stationary white noise because the hindsight autoencoder made genuine progress learning the identity map `s' -> z -> s'`. Evaluating GEHC's progress and Fisher-Rao shift at prior-denoised `z = 0` (trained in-distribution via 25% prior-zero dropout) eliminated this bias completely (`mean <= 0.0` on stationary white noise).
 
 ---
 
-## 4. Systems & Hardware Integrity Audit (Blackwell `sm_120` vs. Ada `sm_89`)
+## 3. Six Targeted Adversarial Probes (190 Trials)
 
-During dual-GPU execution on `calisota` (`PyTorch 2.11.0+cu128`, NVIDIA Driver `580.196.11`), our automated numerical integrity audit detected a reproducible **hardware/runtime kernel anomaly isolated 100% to `cuda:1` (RTX 5070, Blackwell `sm_120`)**:
+### 3A. Hindsight $\beta$-VAE Noise-Payment Phase Transition (`probe_beta`, 25 Trials)
 
-- **Zero failures and zero numerical anomalies** across >450 runs on `cuda:0` (**NVIDIA GeForce RTX 4080 SUPER, `sm_89`**).
-- On `cuda:1` (**NVIDIA GeForce RTX 5070, `sm_120`**), reductions over `torch.bool` tensors (`mask.sum()`, `(~walls).sum()`, `constraints.real.check(logits).all()`, and boolean comparisons on device) intermittently returned corrupted counts/values under heavy sustained load (~15% of trials exhibited either a `RuntimeError` shape mismatch or an out-of-range off-policy AUROC `> 1.0`).
-- **Remediation & Verification**:
-  1. Hardened `envs.py` to compute `navigable_count` via `int32` on CPU and index resets via `torch.nonzero(mask, as_tuple=False).squeeze(-1)` instead of `bool` reductions.
-  2. Built `experiments/repair_and_finalize.py` to scan **every single trial and every logged history step** across all 667 runs for errors, non-finite values, or `AUROC ∉ [0, 1]`. All **101** flagged `cuda:1` trials were replayed cleanly on `cuda:0` (`RTX 4080 SUPER`), bringing the final dataset to **667/667 + 14/14 = 681/681 100% numerically verified clean runs**.
-  3. Post-fix `gpu_scaling.json` ran cleanly on BOTH GPUs with zero errors, peaking at **87,869 steps/s** (`cuda:0`, RTX 4080 SUPER) and **84,667 steps/s** (`cuda:1`, RTX 5070) at `B=512` (~81.2 MiB VRAM).
+With consistent per-dim KL normalization (`mean-MSE + beta * mean-KL`), sweeping $\beta_{\text{KL}}$ on `action_triggered_tv` cleanly confirms the reward-formula failure boundary of our $\beta$-VAE proxy to Jarrett et al. (2023):
+
+| $\beta_{\text{KL}}$ | Greedy Solve | `P(INTERACT \| TV)` ↓ | `tv_dwell` ↓ | Fixed-Horizon Cov ↑ | Off-Policy AUROC |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| `0.001` | 3/5 (60%) | 43.6% | 14.4% | 38.3% | 0.736 |
+| `0.01` | 1/5 (20%) | 44.7% | 9.6% | 41.0% | 0.623 |
+| `0.05` | 2/5 (40%) | 52.1% | 14.6% | 35.3% | 0.707 |
+| **`0.25`** | **0/5 (0%)** | **89.1%** | **97.5%** | **7.6%** | **1.000** |
+| **`1.00`** | **0/5 (0%)** | **97.1%** | **99.5%** | **2.5%** | **0.990** |
+
+Because the proxy pays $\beta \cdot D_{\mathrm{KL}}(q_\psi(z \mid s,a,s') \,\|\, \mathcal{N}(0, I))$ as part of its intrinsic reward, large $\beta$ directly incentivizes the agent to seek high-entropy TV transitions whose hindsight latents carry maximum surprise.
+
+### 3B. Pre-Update Scoring Order & Sample-Wise Clamping (`probe_preorder` & `probe_clamp`, 40 Trials)
+
+| Condition (`gamma_progress`, `action_triggered_tv`, 10 Seeds) | Greedy Solve [95% CI] | `P(INTERACT \| TV)` ↓ | `tv_dwell` ↓ | Fixed-Horizon Cov ↑ |
+| :--- | :---: | :---: | :---: | :---: |
+| **Correct: Pre-Update + Signed LP** | 3/10 [10.8, 60.3] | 11.1% | **8.2%** | 27.6% |
+| **Violated: Post-Update Scoring** (`violate=True`) | 7/10 [39.7, 89.2] | 6.1% | 14.8% | 31.2% |
+| **Violated: Sample-Wise `clamp(min=0)`** (`clamp=True`) | 5/10 [23.7, 76.3] | 3.3% | 11.3% | 26.9% |
+
+**Honest Nuanced Finding:** Once v2 unified the 8-minibatch update loop (`violate=True` vs. `violate=False`) and replaced the broken v1 coverage/trigger metrics, violating pre-update order or clamping $\max(0, r_{\text{LP}})$ did **not** trigger catastrophic TV lock-in on `CurioMazeGPU`. Instead, both violations modestly increased TV dwell (`8.2% → 14.8%` and `8.2% → 11.3%`) while paradoxically lifting sparse-maze solve rate (`3/10 → 7/10` and `5/10`). The underlying reason is consistent with SymPy Check 1 and the reward-free results: strictly signed pre-update $\gamma$-progress produces net-negative intrinsic rewards on stochastic transitions, making PPO overly risk-averse (`fh_cov = 21.4%` reward-free vs. `32.2%` random walk); clamping or post-update scoring partially masks that negative-reward penalty on deterministic room transitions without pushing the TV reward high enough to hijack the policy in this 13×13 grid.
+
+### 3C. $\gamma$-Progress Attentional-Indifference Boundary (`probe_gamma`, 30 Trials)
+
+| EMA Shadow Decay $\gamma$ | Greedy Solve | `P(INTERACT \| TV)` ↓ | `tv_dwell` ↓ | Fixed-Horizon Cov ↑ |
+| :---: | :---: | :---: | :---: | :---: |
+| `0.50` | 3/5 (60%) | 4.4% | 14.7% | 30.9% |
+| `0.80` | 3/5 (60%) | 6.7% | 13.2% | 31.5% |
+| `0.90` | 1/5 (20%) | 27.1% | 44.5% | 28.9% |
+| `0.96` | 3/5 (60%) | 5.0% | 8.3% | 28.4% |
+| `0.99` | 2/5 (40%) | 1.5% | 8.5% | 26.8% |
+| **`0.998`** | **0/5 (0%)** | 13.1% | 3.4% | **17.7%** |
+
+At extreme shadow inertia ($\gamma = 0.998$), $\theta_{\text{old}}$ freezes near random initialization, collapsing exploratory drive (`0/5` solves, `17.7%` fixed-horizon coverage).
+
+### 3D. Multi-Cycle Non-Stationary Oscillator Revisit Test (`probe_osc`, 45 Trials)
+
+Addressing `R3.9`, every switching period $P \in \{32, 128, 256\}$ ran for at least $12 \times P$ environment steps ($\ge 3$ full 4-matrix cycles):
+
+| Period $P$ ($\ge 3$ Full Cycles) | `gamma_progress` Solve / `P(int\|osc)` | `gehc` Solve / `P(int\|osc)` | `noveld_simhash` Solve / `P(int\|osc)` |
+| :---: | :---: | :---: | :---: |
+| **`32`** ($\ge 384$ env steps) | 3/5 / `9.8%` | 1/5 / **`3.0%`** | 3/5 / `50.9%` |
+| **`128`** ($\ge 1{,}536$ env steps) | 3/5 / `5.4%` | 2/5 / **`0.6%`** | 1/5 / `50.9%` |
+| **`256`** ($\ge 3{,}072$ env steps) | 2/5 / **`48.2%`** | 1/5 / **`22.5%`** | 2/5 / `52.4%` |
+
+At `P = 256` (slow regime switches matching the EMA shadow timescale), `gamma_progress` behavioral capture surges from `5.4%–9.8%` to **`48.2%`** (confirming the non-stationary oscillator failure mode of EMA learning progress), while dual-timescale `gehc` (`min(ΔL_fast, ΔL_slow)`) cuts capture roughly in half to **`22.5%`** — damping, though not eliminating, slow-oscillator vulnerability.
+
+### 3E. Procedural Randomized TV & Pillar Generalization (`probe_procedural`, 50 Trials)
+
+Randomizing TV and interior pillar coordinates per seed (`randomize_layout=True`, 10 seeds on `action_triggered_tv`) exposes fixed-layout fragility (`R3.6`/`R3.11`):
+
+| Method | Fixed-Map Solve | Procedural-Map Solve [95% CI] | Procedural `P(INTERACT \| TV)` ↓ | Procedural `tv_dwell` ↓ | Procedural FH-Cov ↑ |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **No Curiosity (PPO)** | 2/10 (20%) | 3/10 [10.8, 60.3] | 7.9% | 7.4% | 29.1% |
+| **NovelD (SimHash, Fair)** | 1/10 (10%) | 2/10 [5.7, 51.0] | **68.5%** | **85.7%** | 14.2% |
+| **Ensemble Disagreement** | 6/10 (60%) | 1/10 [1.8, 40.4] | 41.0% | 14.3% | **43.8%** |
+| **$\gamma$-Progress (Signed)** | 3/10 (30%) | 2/10 [5.7, 51.0] | 15.3% | 13.6% | 26.6% |
+| **GEHC (Prior-Denoised)** | 6/10 (60%) | 1/10 [1.8, 40.4] | **6.8%** | **6.1%** | 21.1% |
+
+Every high-performing fixed-map neural world-model method drops sharply when spatial geometry varies across seeds, whereas **behavioral TV immunity transfers reliably** (`gehc` `6.8%`, `gamma_progress` `15.3%` vs. `noveld_simhash` `68.5%` and `85.7%` dwell).
+
+---
+
+## 4. Diagnostic Resolution of `variational_empowerment` (0/5 Solves)
+
+Standalone 1-step Barber-Agakov Variational Empowerment (Mohamed & Rezende, 2015) solved `0/5` seeds even on `clean_sparse`. Controlled instrumentation revealed this is **not a numerical/implementation bug, but a fundamental property of 1-step channel capacity**:
+- Measured on `clean_sparse`: `ba_raw = 1.488 nats` ($\approx \log 5 = 1.609$ nats maximum for 5 actions), policy entropy `1.524 nats`, with **53.9% of all timesteps spent in the open center of Room A**.
+- **Geometric cause:** In an open tile, all 5 actions (`UP, DOWN, LEFT, RIGHT, INTERACT/NO-OP`) produce 5 distinguishable next states, maximizing 1-step mutual information $I_\pi(A; S' \mid s) \to \log 5$. At a 1-cell doorway between rooms, wall collisions collapse 2–3 actions onto the same cell, capping 1-step empowerment at $\le \log 3 \approx 1.099$ nats. Consequently, 1-step empowerment actively repels the agent from bottleneck doorways unless extended to multi-step $k$-step empowerment ($k \ge 5$).
+
+---
+
+## 5. Hardware & Runtime Integrity Boundary (`cuda:1` Blackwell Quarantine)
+
+During v1, running mixed dual-GPU pools across `cuda:0` (RTX 4080 SUPER, Ada `sm_89`) and `cuda:1` (RTX 5070, Blackwell `sm_120`, PyTorch `2.11.0+cu128`) produced intermittent silent label/tensor corruptions (`AUROC > 1.0`, `mask.sum()` mismatches) exclusively on `cuda:1`.
+
+In v2:
+1. All **930/930 campaign trials** ran exclusively on `cuda:0` (RTX 4080 SUPER) with strict runtime assertions (`_binary_auroc` `{0,1}` label + `[0,1]` bound assertions, and `envs.py:407` `assert not walls[row, col].any()`). Result: **0 invariant violations across 930 trials + 20 scaling runs (950 consecutive RL runs)**.
+2. During the post-campaign `benchmark_gpu_scaling` sweep, the moment PyTorch executed its first single-process warmup run on `cuda:1` (RTX 5070), `envs.py:407` immediately threw:
+   ```text
+   [gpu_scale] QUARANTINED cuda:1 (NVIDIA GeForce RTX 5070) due to runtime error: AssertionError: Agent stepped into a wall!
+   ```
+   This provides reproducible, single-process confirmation of silent GPU tensor/indexing corruption on `cuda:1` under `torch 2.11.0+cu128` (`sm_120`) and validates quarantining `cuda:1` from all scientific claims.
