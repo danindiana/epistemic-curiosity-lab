@@ -358,6 +358,123 @@ class NovelDModule(RNDModule):
         }
 
 
+class ConstantBonusModule(BaseCuriosityModule):
+    """State-independent constant living-bonus control (review R2-5.2).
+
+    Returns r_int = 1.0 everywhere so PPO + RunningReturnScaler is tested against a pure
+    constant positive bonus floor (directly controlling for GEHC geodesic weight-jitter bias).
+    """
+
+    name = "constant_bonus"
+
+    @torch.no_grad()
+    def compute_intrinsic_reward(
+        self,
+        obs: torch.Tensor,
+        actions: torch.Tensor,
+        next_obs: torch.Tensor,
+        ep_visit_counts: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, dict[str, float]]:
+        return torch.ones(obs.shape[0], device=obs.device), {"int_raw_mean": 1.0}
+
+    def update(
+        self, obs: torch.Tensor, actions: torch.Tensor, next_obs: torch.Tensor
+    ) -> dict[str, float]:
+        return {"curiosity_loss": 0.0}
+
+
+class NovelDLearnedHashModule(RNDModule):
+    """Observation-Only NovelD with Learned Inverse-Dynamics SimHash (review R2-10.1).
+
+    Follows NGU (Badia et al., ICLR 2020) / ICM controllability-filtered embeddings:
+    learns an inverse-dynamics encoder phi(s) predicting a_t from (phi(s_t), phi(s_{t+1}))
+    and applies 12-bit SimHash episodic counting in phi(s)-space rather than raw noisy obs.
+    """
+
+    name = "noveld_learned_hash"
+
+    def __init__(self, cfg: MechanismConfig) -> None:
+        super().__init__(cfg)
+        n_bits = cfg.simhash_bits
+        self.feat_dim = cfg.feature_dim
+        self.inv_enc = _mlp(cfg.obs_dim, cfg.hidden_dim, self.feat_dim, depth=2)
+        self.inv_head = _mlp(self.feat_dim * 2, cfg.hidden_dim, cfg.num_actions, depth=1)
+        self.inv_opt = torch.optim.Adam(
+            list(self.inv_enc.parameters()) + list(self.inv_head.parameters()), lr=cfg.lr
+        )
+        self.register_buffer("hash_proj", torch.randn((self.feat_dim, n_bits), dtype=torch.float32))
+        self.register_buffer("bit_weights", (2 ** torch.arange(n_bits, dtype=torch.long)))
+        self._table_size = 1 << n_bits
+        self._ep_table: torch.Tensor | None = None
+
+    @torch.no_grad()
+    def compute_simhash_ep_counts(
+        self, obs_seq: torch.Tensor, dones_seq: torch.Tensor
+    ) -> torch.Tensor:
+        """Compute per-step episodic SimHash counts in learned inverse-dynamics space phi(s)."""
+        T, B, _ = obs_seq.shape
+        if self._ep_table is None or self._ep_table.shape[0] != B or self._ep_table.device != obs_seq.device:
+            self._ep_table = torch.zeros((B, self._table_size), dtype=torch.int32, device=obs_seq.device)
+        batch_idx = torch.arange(B, device=obs_seq.device)
+        counts = torch.zeros((T, B), dtype=torch.int32, device=obs_seq.device)
+        for t in range(T):
+            norm_s = self.obs_rms.normalize(obs_seq[t])
+            phi = self.inv_enc(norm_s)
+            phi_centered = phi - phi.mean(dim=-1, keepdim=True)
+            bits = (phi_centered @ self.hash_proj > 0.0).long()
+            bucket = (bits * self.bit_weights).sum(dim=-1)
+            self._ep_table[batch_idx, bucket] += 1
+            counts[t] = self._ep_table[batch_idx, bucket]
+            if dones_seq[t].any():
+                done_idx = torch.nonzero(dones_seq[t], as_tuple=False).squeeze(-1)
+                self._ep_table[done_idx] = 0
+        return counts
+
+    @torch.no_grad()
+    def compute_intrinsic_reward(
+        self,
+        obs: torch.Tensor,
+        actions: torch.Tensor,
+        next_obs: torch.Tensor,
+        ep_visit_counts: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, dict[str, float]]:
+        nov_s = self.novelty(obs)
+        nov_next = self.novelty(next_obs)
+        diff = torch.clamp(nov_next - self.cfg.noveld_alpha * nov_s, min=0.0)
+        if ep_visit_counts is not None:
+            reward = diff * (ep_visit_counts == 1).float()
+        else:
+            reward = diff
+        return reward, {
+            "int_raw_mean": float(reward.mean().item()),
+            "noveld_diff_mean": float(diff.mean().item()),
+        }
+
+    def update(
+        self,
+        obs: torch.Tensor,
+        actions: torch.Tensor,
+        next_obs: torch.Tensor,
+    ) -> dict[str, float]:
+        rnd_out = super().update(obs, actions, next_obs)
+        norm_s = self.obs_rms.normalize(obs)
+        norm_next = self.obs_rms.normalize(next_obs)
+        phi_s = self.inv_enc(norm_s)
+        phi_next = self.inv_enc(norm_next)
+        inv_logits = self.inv_head(torch.cat([phi_s, phi_next], dim=-1))
+        inv_loss = F.cross_entropy(inv_logits, actions.long())
+        self.inv_opt.zero_grad(set_to_none=True)
+        inv_loss.backward()
+        nn.utils.clip_grad_norm_(
+            list(self.inv_enc.parameters()) + list(self.inv_head.parameters()), 5.0
+        )
+        self.inv_opt.step()
+        return {
+            "curiosity_loss": float(rnd_out["curiosity_loss"] + inv_loss.item()),
+            "inv_loss": float(inv_loss.item()),
+        }
+
+
 class NovelDSimHashModule(RNDModule):
     """Fair Observation-Only NovelD using SimHash Episodic Memory (review R4.1).
 
@@ -874,9 +991,10 @@ class GEHCModule(BaseCuriosityModule):
         # Evaluate learning progress on the PRIOR-DENOISED forward prediction z = 0 (review R2.3):
         # Scoring f(s, a, z_hindsight) allows the hindsight autoencoder to make genuine progress
         # learning the identity map on pure white noise (+0.36 bias caught by test R5.11!).
-        # Evaluating progress at z = 0 (trained cleanly via 25% prior dropout) guarantees that
-        # stationary white noise is strictly unlearnable (E[Delta L] <= 0) while hindsight z still
-        # shields the world model's gradient updates from aleatoric noise during training!
+        # Evaluating progress at z = 0 (trained in-distribution via prior dropout) prevents
+        # white-noise autoencoding drift (verified analytically in the linear model in Check 1
+        # and empirically on MLPs via white-noise tests) while hindsight z still shields
+        # world-model training gradients from aleatoric noise.
         if self.cfg.gehc_use_hindsight:
             mu_n, lv_n = self._encode_hindsight_with(self.hindsight_enc, norm_s, a_oh, norm_next)
             kl_new = -0.5 * (1.0 + lv_n - mu_n.pow(2) - lv_n.exp()).mean(dim=-1)
@@ -1042,11 +1160,13 @@ def build_curiosity_module(
 
     registry: dict[str, type[BaseCuriosityModule]] = {
         "no_curiosity": NoCuriosityModule,
+        "constant_bonus": ConstantBonusModule,
         "icm": ICMModule,
         "rnd": RNDModule,
         "noveld": NovelDModule,
         "noveld_oracle": NovelDModule,
         "noveld_simhash": NovelDSimHashModule,
+        "noveld_learned_hash": NovelDLearnedHashModule,
         "oracle_count": OracleCountModule,
         "ensemble_disagreement": EnsembleDisagreementModule,
         "gamma_progress": GammaProgressModule,

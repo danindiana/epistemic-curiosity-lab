@@ -60,6 +60,10 @@ COMPACT_HISTORY_KEYS: tuple[str, ...] = (
 )
 
 
+def _config_hash(cfg_dict: dict[str, Any]) -> str:
+    return hashlib.sha256(json.dumps(cfg_dict, sort_keys=True).encode()).hexdigest()[:16]
+
+
 def _worker_loop(
     worker_id: int,
     device: str,
@@ -74,6 +78,7 @@ def _worker_loop(
         if item is None:
             break
         tag, cfg_dict = item
+        result_queue.put({"kind": "started", "worker_id": worker_id, "tag": tag})
         cfg = PPOConfig(**cfg_dict)
         t0 = time.perf_counter()
         try:
@@ -84,11 +89,13 @@ def _worker_loop(
             ]
             result_queue.put(
                 {
+                    "kind": "result",
                     "ok": True,
                     "tag": tag,
                     "worker_id": worker_id,
                     "device": device,
                     "config": out["config"],
+                    "config_sha": _config_hash(cfg_dict),
                     "summary": out["summary"],
                     "history": compact_hist,
                     "wall_s": time.perf_counter() - t0,
@@ -97,11 +104,13 @@ def _worker_loop(
         except Exception as exc:  # noqa: BLE001 — worker boundary captures runtime failures
             result_queue.put(
                 {
+                    "kind": "result",
                     "ok": False,
                     "tag": tag,
                     "worker_id": worker_id,
                     "device": device,
                     "config": cfg_dict,  # Always store full config on failure (R6.5)
+                    "config_sha": _config_hash(cfg_dict),
                     "error": repr(exc),
                 }
             )
@@ -114,26 +123,37 @@ def run_batch_jsonl(
     workers: int = 3,
     progress_label: str = "campaign",
     poll_timeout_s: float = 180.0,
+    allow_mixed_sha: bool = False,
 ) -> list[dict[str, Any]]:
-    """Run tasks on a single controlled device with incremental JSONL persistence & resume."""
+    """Run tasks on a single controlled device with SHA/config-guarded resume & worker re-queue (R2-14.1, R2-14.2)."""
     jsonl_path.parent.mkdir(parents=True, exist_ok=True)
-    completed: dict[str, dict[str, Any]] = {}
+    expected_git = get_git_provenance()
+    completed: dict[tuple[str, str], dict[str, Any]] = {}
     if jsonl_path.exists():
         for line in jsonl_path.read_text().splitlines():
             if not line.strip():
                 continue
             rec = json.loads(line)
-            if rec.get("ok"):
-                completed[rec["tag"]] = rec
+            if not rec.get("ok"):
+                continue
+            rec_sha = rec.get("summary", {}).get("git_sha")
+            if not allow_mixed_sha and rec_sha and rec_sha != expected_git["git_sha"]:
+                raise RuntimeError(
+                    f"Refusing to resume {jsonl_path.name} across mismatched git SHA "
+                    f"({rec_sha} vs {expected_git['git_sha']}); pass allow_mixed_sha=True to override."
+                )
+            c_sha = rec.get("config_sha") or _config_hash(rec.get("config", {}))
+            completed[(rec["tag"], c_sha)] = rec
 
-    pending = [(tag, cfg) for tag, cfg in tasks if tag not in completed]
+    task_keys = [(tag, cfg, _config_hash(asdict(cfg))) for tag, cfg in tasks]
+    pending = [(tag, cfg, c_sha) for tag, cfg, c_sha in task_keys if (tag, c_sha) not in completed]
     if not pending:
         print(f"[{progress_label}] All {len(tasks)} tasks already present in {jsonl_path.name}; skipping.", flush=True)
-        return [completed[tag] for tag, _ in tasks]
+        return [completed[(tag, c_sha)] for tag, _, c_sha in task_keys]
 
     print(
         f"[{progress_label}] Launching {len(pending)}/{len(tasks)} tasks on {device} "
-        f"({workers} workers; {len(completed)} resumed)...",
+        f"({workers} workers; {len(tasks) - len(pending)} resumed)...",
         flush=True,
     )
 
@@ -141,47 +161,76 @@ def run_batch_jsonl(
     task_q: mp.Queue = ctx.Queue()
     res_q: mp.Queue = ctx.Queue()
 
-    pending_map = {tag: asdict(cfg) for tag, cfg in pending}
+    pending_map: dict[str, dict[str, Any]] = {tag: asdict(cfg) for tag, cfg, _ in pending}
     for tag, cfg_d in pending_map.items():
         task_q.put((tag, cfg_d))
-    for _ in range(workers):
-        task_q.put(None)
 
-    procs = [
-        ctx.Process(target=_worker_loop, args=(wid, device, task_q, res_q))
-        for wid in range(workers)
-    ]
-    t0 = time.perf_counter()
-    for p in procs:
+    procs: dict[int, mp.Process] = {}
+    in_flight: dict[int, str] = {}
+    next_wid = 0
+
+    def _spawn_worker() -> None:
+        nonlocal next_wid
+        wid = next_wid
+        next_wid += 1
+        p = ctx.Process(target=_worker_loop, args=(wid, device, task_q, res_q))
         p.start()
+        procs[wid] = p
+
+    for _ in range(workers):
+        _spawn_worker()
 
     n_pending = len(pending)
     done_now = 0
     errors = 0
+    t0 = time.perf_counter()
     with jsonl_path.open("a", encoding="utf-8") as fh:
         while done_now < n_pending:
             try:
-                res = res_q.get(timeout=poll_timeout_s)
-            except queue.Empty as exc:
-                alive = sum(1 for p in procs if p.is_alive())
-                if alive == 0:
+                msg = res_q.get(timeout=min(poll_timeout_s, 30.0))
+            except queue.Empty:
+                # Re-queue any task whose worker died unexpectedly and respawn replacement (R2-14.2)
+                dead_wids = [wid for wid, p in list(procs.items()) if not p.is_alive()]
+                for wid in dead_wids:
+                    procs.pop(wid, None)
+                    lost_tag = in_flight.pop(wid, None)
+                    if lost_tag is not None:
+                        print(
+                            f"[{progress_label}] Worker {wid} died mid-task; re-queuing {lost_tag}...",
+                            flush=True,
+                        )
+                        task_q.put((lost_tag, pending_map[lost_tag]))
+                    _spawn_worker()
+                if not procs:
                     raise RuntimeError(
-                        f"[{progress_label}] All workers exited early ({done_now}/{n_pending} finished)."
-                    ) from exc
-                print(
-                    f"[{progress_label}] Waiting... ({done_now}/{n_pending}, alive_workers={alive})",
-                    flush=True,
-                )
+                        f"[{progress_label}] No live workers remaining ({done_now}/{n_pending} finished)."
+                    ) from None
                 continue
+
+            if msg.get("kind") == "started":
+                in_flight[msg["worker_id"]] = msg["tag"]
+                continue
+
+            res = {k: v for k, v in msg.items() if k != "kind"}
+            in_flight.pop(res["worker_id"], None)
+            if res["ok"]:
+                s_meta = res["summary"]
+                if not allow_mixed_sha and (
+                    s_meta.get("git_sha") != expected_git["git_sha"]
+                    or s_meta.get("git_dirty") != expected_git["git_dirty"]
+                ):
+                    raise RuntimeError(
+                        f"Provenance drift detected during campaign on {res['tag']}: "
+                        f"expected {expected_git}, got ({s_meta.get('git_sha')}, dirty={s_meta.get('git_dirty')})"
+                    )
+                completed[(res["tag"], res["config_sha"])] = res
+            else:
+                errors += 1
+                print(f"[{progress_label}] ERROR {res['tag']}: {res['error']}", flush=True)
 
             fh.write(json.dumps(res) + "\n")
             fh.flush()
             done_now += 1
-            if res["ok"]:
-                completed[res["tag"]] = res
-            else:
-                errors += 1
-                print(f"[{progress_label}] ERROR {res['tag']}: {res['error']}", flush=True)
 
             if done_now % max(1, n_pending // 20) == 0 or done_now == n_pending:
                 elapsed = time.perf_counter() - t0
@@ -198,14 +247,16 @@ def run_batch_jsonl(
                         flush=True,
                     )
 
-    for p in procs:
+    for _ in range(len(procs) + 2):
+        task_q.put(None)
+    for p in procs.values():
         p.join(timeout=15)
         if p.is_alive():
             p.terminate()
 
     if errors > 0:
         raise RuntimeError(f"[{progress_label}] Completed with {errors} worker errors.")
-    return [completed[tag] for tag, _ in tasks]
+    return [completed[(tag, c_sha)] for tag, _, c_sha in task_keys]
 
 
 def build_v2_campaign_tasks(seeds: int = 10, num_updates: int = 55) -> list[tuple[str, PPOConfig]]:
@@ -424,9 +475,144 @@ def benchmark_gpu_scaling(output_path: pathlib.Path, reps: int = 3) -> dict[str,
             device_errors[f"{dev} ({dev_label})"] = err_msg
             print(f"[gpu_scale] QUARANTINED {dev} ({dev_label}) due to runtime error: {err_msg}", flush=True)
 
-    payload = {"rows": rows, "device_errors": device_errors}
+    payload = {"git": get_git_provenance(), "rows": rows, "device_errors": device_errors}
     output_path.write_text(json.dumps(payload, indent=2))
     return payload
+
+
+def build_v2_1_supplement_tasks(seeds: int = 10, num_updates: int = 55) -> list[tuple[str, PPOConfig]]:
+    """Build the targeted v2.1 supplement addressing all round-2 audit defects (160 trials):
+      1. Fixed procedural layout evaluation (matched layout_seed + OOD transfer + valid probe): 50 trials.
+      2. Restored slow multi-cycle oscillator periods (512 & 1024, >= 3 full 4-matrix cycles): 30 trials.
+      3. Learned inverse-dynamics SimHash NovelD (noveld_learned_hash, 4 main + 2 reward-free): 60 trials.
+      4. State-independent constant living-bonus control (constant_bonus, ATV + persistive): 20 trials.
+    """
+    tasks: list[tuple[str, PPOConfig]] = []
+    seed_list = list(range(seeds))
+
+    # 1. Fixed procedural layout probe (5 methods x 10 seeds = 50)
+    for method in ("no_curiosity", "noveld_simhash", "ensemble_disagreement", "gamma_progress", "gehc"):
+        for s in seed_list:
+            tasks.append(
+                (
+                    f"v21_procedural|{method}|s{s}",
+                    PPOConfig(
+                        method=method,
+                        regime="action_triggered_tv",
+                        seed=s,
+                        num_updates=num_updates,
+                        randomize_layout=True,
+                    ),
+                )
+            )
+
+    # 2. Restored slow multi-cycle oscillator periods 512 & 1024 (>= 12*period env steps = 3 cycles)
+    for period in (512, 1024):
+        req_updates = max(num_updates, (12 * period + 63) // 64)
+        for method in ("gamma_progress", "gehc", "noveld_simhash"):
+            for s in seed_list[:5]:
+                tasks.append(
+                    (
+                        f"v21_osc|period={period}|{method}|s{s}",
+                        PPOConfig(
+                            method=method,
+                            regime="nonstationary_oscillator",
+                            seed=s,
+                            num_updates=req_updates,
+                            oscillator_period=period,
+                        ),
+                    )
+                )
+
+    # 3. Learned inverse-dynamics SimHash NovelD (R2-10.1): 4 primary + 2 reward-free x 10 seeds = 60
+    for regime in PRIMARY_REGIMES:
+        for s in seed_list:
+            tasks.append(
+                (
+                    f"v21_main|{regime}|noveld_learned_hash|s{s}",
+                    PPOConfig(
+                        method="noveld_learned_hash",
+                        regime=regime,
+                        seed=s,
+                        num_updates=num_updates,
+                    ),
+                )
+            )
+    for regime in REWARD_FREE_REGIMES:
+        for s in seed_list:
+            tasks.append(
+                (
+                    f"v21_rewardfree|{regime}|noveld_learned_hash|s{s}",
+                    PPOConfig(
+                        method="noveld_learned_hash",
+                        regime=regime,
+                        seed=s,
+                        num_updates=num_updates,
+                        ext_coef=0.0,
+                        int_coef=1.0,
+                    ),
+                )
+            )
+
+    # 4. Constant living-bonus control (R2-5.2): 2 trap regimes x 10 seeds = 20
+    for regime in ("action_triggered_tv", "persistive_noise"):
+        for s in seed_list:
+            tasks.append(
+                (
+                    f"v21_control|{regime}|constant_bonus|s{s}",
+                    PPOConfig(
+                        method="constant_bonus",
+                        regime=regime,
+                        seed=s,
+                        num_updates=num_updates,
+                    ),
+                )
+            )
+
+    return tasks
+
+
+def run_v2_1_supplement(
+    results_dir: pathlib.Path,
+    device: str = "cuda:0",
+    workers: int = 4,
+    seeds: int = 10,
+    num_updates: int = 55,
+    allow_dirty: bool = False,
+) -> dict[str, Any]:
+    """Run the clean, single-GPU v2.1 supplemental campaign into runs_v2_1_supplement.jsonl.gz."""
+    git_meta = get_git_provenance()
+    if git_meta["git_dirty"] and not allow_dirty:
+        raise RuntimeError(
+            "Refusing to launch v2.1 supplement from a dirty source tree (R2-4.1). "
+            "Commit source changes first or pass --allow-dirty."
+        )
+    results_dir.mkdir(parents=True, exist_ok=True)
+    tasks = build_v2_1_supplement_tasks(seeds=seeds, num_updates=num_updates)
+    jsonl_path = results_dir / "runs_v2_1_supplement.jsonl"
+    records = run_batch_jsonl(
+        tasks,
+        jsonl_path=jsonl_path,
+        device=device,
+        workers=workers,
+        progress_label="v2_1_supplement",
+    )
+    archive_info = compress_and_checksum_jsonl(jsonl_path)
+    (results_dir / "manifest_v2_1_supplement.json").write_text(
+        json.dumps(
+            {
+                "git": git_meta,
+                "device": device,
+                "workers": workers,
+                "seeds": seeds,
+                "num_updates": num_updates,
+                "total_trials": len(records),
+                "archive": archive_info,
+            },
+            indent=2,
+        )
+    )
+    return {"total_trials": len(records), "archive": archive_info}
 
 
 def compress_and_checksum_jsonl(jsonl_path: pathlib.Path) -> dict[str, Any]:

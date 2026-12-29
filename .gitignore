@@ -9,8 +9,9 @@ build/
 *.pt
 *.ckpt
 .DS_Store
-# Uncompressed working JSONL (compressed results/runs.jsonl.gz + checksums ARE tracked in git!)
+# Uncompressed working JSONL (compressed results/*.jsonl.gz + checksums ARE tracked in git!)
 results/runs.jsonl
+results/runs_v2_1_supplement.jsonl
 results/main_matrix.json
 results/gehc_ablations.json
 results/adversarial_probes.json

@@ -44,4 +44,4 @@ GEHC_ABLATION_VARIANTS: dict[str, dict[str, object]] = {
 GAMMA_SWEEP_VALUES: tuple[float, ...] = (0.50, 0.80, 0.90, 0.96, 0.99, 0.998)
 BETA_SWEEP_VALUES: tuple[float, ...] = (0.001, 0.01, 0.05, 0.25, 1.0)
 # Multi-cycle oscillator sweep: every period runs >= 3 full 4-matrix cycles (12 * period env steps)!
-OSCILLATOR_PERIODS: tuple[int, ...] = (32, 128, 256)
+OSCILLATOR_PERIODS: tuple[int, ...] = (32, 128, 256, 512, 1024)

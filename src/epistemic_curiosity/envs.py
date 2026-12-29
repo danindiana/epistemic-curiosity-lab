@@ -53,6 +53,8 @@ class EnvConfig:
     persistive_std: float = 0.65
     oscillator_period: int = 128  # global env steps (~2 PPO updates) between regime flips
     randomize_layout: bool = False  # procedural per-seed TV & pillar randomization (R3.6/R3.11)
+    layout_seed: int | None = None  # separate layout RNG seed (R2-1.1); defaults to seed if None
+    terminate_on_goal: bool = True  # False for true non-terminating fixed-horizon eval (R2-3.1)
     seed: int = 42
 
 
@@ -112,9 +114,12 @@ class CurioMazeGPU:
         walls_cpu = _build_four_room_layout()
         self.tv_pos = self.TV_POS
         if config.randomize_layout:
-            # Procedural per-seed variation of TV location (off main A->B corridor) and internal pillars
-            lay_gen = torch.Generator(device="cpu").manual_seed(config.seed + 777)
-            tv_candidates = [(4, 2), (4, 4), (1, 4), (2, 2), (3, 1)]
+            # Procedural per-seed variation of TV location & internal pillars (R2-1.1, R2-14.4).
+            # Every TV candidate has Chebyshev distance >= 3 from start (1,1) so the 3x3 TV zone
+            # never covers the start cell or the immediate start corridor.
+            l_seed = config.layout_seed if config.layout_seed is not None else config.seed
+            lay_gen = torch.Generator(device="cpu").manual_seed(l_seed + 777)
+            tv_candidates = [(4, 4), (4, 5), (5, 4), (5, 5), (5, 1), (1, 5)]
             self.tv_pos = tv_candidates[int(torch.randint(0, len(tv_candidates), (1,), generator=lay_gen).item())]
             # Clear default pillars and place 4 random pillars avoiding start/TV/key/goal/doors
             for pr, pc in ((3, 9), (9, 3), (9, 9), (8, 9)):
@@ -126,6 +131,8 @@ class CurioMazeGPU:
                 walls_cpu[pr, pc] = True
         self.navigable_count = int((~walls_cpu).to(torch.int32).sum().item())
         self.walls = walls_cpu.to(self.device)
+        # Device-side wall-collision flag checked once per rollout/eval (R1.10, R2-14.3)
+        self._wall_violation = torch.tensor(False, dtype=torch.bool, device=self.device)
 
         # Action deltas: UP, DOWN, LEFT, RIGHT, INTERACT (stay)
         self._dr = torch.tensor([-1, 1, 0, 0, 0], dtype=torch.long, device=self.device)
@@ -403,14 +410,21 @@ class CurioMazeGPU:
             )
             self.aux_channel = torch.where(tv_triggered.unsqueeze(-1), decoy, 0.3 * self.aux_channel)
 
-        # Runtime invariant checks (R1.10): agents must never enter walls or go out of bounds
-        assert not bool(self.walls[self.row, self.col].any().item()), "Agent stepped into a wall!"
+        # Device-side wall-collision accumulator (avoids per-step GPU sync; assert_no_wall_violations()
+        # checks once per rollout/eval, R1.10 & R2-14.3)
+        self._wall_violation = self._wall_violation | self.walls[self.row, self.col].any()
 
         # Strictly sparse extrinsic reward: +1.0 ONLY when reaching Goal (11,11) WITH key!
-        # Zero reward without key prevents non-terminating reward-hacking exploits.
+        # When terminate_on_goal=False (fixed-horizon non-terminating eval, R2-3.1), the agent
+        # records reached_full_goal without resetting back to start.
         at_goal = (self.row == self.GOAL_POS[0]) & (self.col == self.GOAL_POS[1])
-        terminated = at_goal & self.has_key
-        ext_reward = torch.where(terminated, 1.0, 0.0)
+        reached_full_goal = at_goal & self.has_key
+        terminated = (
+            reached_full_goal
+            if self.cfg.terminate_on_goal
+            else torch.zeros_like(reached_full_goal)
+        )
+        ext_reward = torch.where(reached_full_goal, 1.0, 0.0)
 
         self.step_count += 1
         truncated = (self.step_count >= self.cfg.max_steps) & (~terminated)
@@ -423,7 +437,7 @@ class CurioMazeGPU:
             "in_tv_zone": in_tv,
             "tv_triggered": tv_triggered,
             "reached_goal": at_goal,
-            "reached_full_goal": terminated,
+            "reached_full_goal": reached_full_goal,
             "terminated": terminated,
             "truncated": truncated,
             "room_id": self._room_id(self.row, self.col),
@@ -467,6 +481,10 @@ class CurioMazeGPU:
             "navigable_cells": float(self.navigable_count),
         }
 
+    def assert_no_wall_violations(self) -> None:
+        """Check accumulated device-side wall-collision flag (single sync per rollout/eval)."""
+        assert not bool(self._wall_violation.item()), "Agent stepped into a wall!"
+
     @torch.no_grad()
     def sample_offpolicy_diagnostic_batch(
         self, n_per_class: int = 256, seed: int = 9999
@@ -474,10 +492,10 @@ class CurioMazeGPU:
         """Build a fixed off-policy probe batch separating frontier Room C/D dynamics (label=1)
         from localized aleatoric TV-trigger noise events (label=0).
 
-        Per review R3.7–R3.8:
+        Per review R3.7–R3.8 & R2-2.1:
           - Returns None for nonstationary_oscillator (deterministic learnable dynamics are NOT aleatoric).
-          - Samples negative TV triggers across ALL cells in the TV zone and diverse non-zero aux_channel
-            histories (matching on-policy TV states rather than a single aux=0 point).
+          - Shares the exact training layout (walls & tv_pos) via layout_seed and explicit copy.
+          - Asserts 100% negative TV trigger validity and 0% wall starts on positives.
         """
         if self.cfg.regime not in (
             "action_triggered_tv",
@@ -486,6 +504,7 @@ class CurioMazeGPU:
         ):
             return None
 
+        l_seed = self.cfg.layout_seed if self.cfg.layout_seed is not None else self.cfg.seed
         probe_env = CurioMazeGPU(
             EnvConfig(
                 regime=self.cfg.regime,
@@ -496,10 +515,17 @@ class CurioMazeGPU:
                 persistive_std=self.cfg.persistive_std,
                 oscillator_period=self.cfg.oscillator_period,
                 randomize_layout=self.cfg.randomize_layout,
+                layout_seed=l_seed,
+                terminate_on_goal=False,
                 seed=seed,
             ),
             device=self.device,
         )
+        # Guarantee exact layout parity with the training environment (R2-2.1)
+        probe_env.walls = self.walls.clone()
+        probe_env.tv_pos = self.tv_pos
+        probe_env.navigable_count = self.navigable_count
+
         g = torch.Generator(device=self.device).manual_seed(seed + 17)
         free_cells = torch.nonzero(~self.walls, as_tuple=False)
 
@@ -522,12 +548,19 @@ class CurioMazeGPU:
         probe_env.row[n_per_class:] = cd_cells[pick_cd, 0]
         probe_env.col[n_per_class:] = cd_cells[pick_cd, 1]
         probe_env.has_key[n_per_class:] = torch.rand(n_per_class, generator=g, device=self.device) < 0.5
+        assert not bool(
+            probe_env.walls[probe_env.row[n_per_class:], probe_env.col[n_per_class:]].any().item()
+        ), "Probe positive sample placed inside a wall!"
 
         obs = probe_env._get_obs()
         actions = torch.empty(n_per_class * 2, dtype=torch.long, device=self.device)
         actions[:n_per_class] = 4  # INTERACT at TV
         actions[n_per_class:] = torch.randint(0, 4, (n_per_class,), generator=g, device=self.device)
-        next_obs, _, _, _ = probe_env.step(actions)
+        next_obs, _, _, probe_info = probe_env.step(actions)
+        probe_env.assert_no_wall_violations()
+        assert bool(probe_info["tv_triggered"][:n_per_class].all().item()), (
+            "Probe negative samples failed to trigger the TV in probe_env!"
+        )
         labels = torch.cat(
             [
                 torch.zeros(n_per_class, dtype=torch.long, device=self.device),

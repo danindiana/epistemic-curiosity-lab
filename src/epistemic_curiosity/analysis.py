@@ -1,11 +1,14 @@
-"""Publication-grade statistical aggregation: Wilson CIs, IQM, Fisher exact, and BH-FDR / Holm.
+"""Publication-grade statistical aggregation: Wilson CIs, IQM, Kaplan-Meier, Fisher, & Mann-Whitney.
 
-Addresses recommendations R3.1, R4.3, R4.6:
-  - Replaces heavy-tailed goal-count means with Solve Rates + Wilson 95% binomial CIs
-    and Interquartile Means (IQM, Agarwal et al. 2021 rliable) + bootstrap 95% CIs.
-  - Runs pairwise exact Fisher tests (solve rates) and Mann-Whitney U tests across ALL
-    method pairs (not just GEHC-vs-others) with both Holm-Bonferroni and Benjamini-Hochberg
-    FDR adjusted p-values.
+Addresses R3.1, R4.3, R4.6, R2-6.1, R2-7.1, R2-13.1–R2-13.4:
+  - Solve Rates + Wilson 95% binomial CIs alongside continuous stochastic success IQM.
+  - Interquartile Means (IQM, Agarwal et al. 2021 rliable) + bootstrap 95% CIs.
+  - Exact Kaplan-Meier median & conditional solver median for right-censored steps_to_first_solve.
+  - Pre-declared 12-contrast primary Fisher family + 180 all-pairs secondary Fisher table
+    (Holm-Bonferroni & Benjamini-Hochberg FDR).
+  - Mann-Whitney U + BH-FDR on behavioral P(INTERACT | TV) and Fisher tests on all ablations & probes.
+  - Cleanly summarizes optional v2.1 supplemental archive (runs_v2_1_supplement.jsonl.gz) in a
+    separate provenance-isolated section without mixing commit SHAs into v2 tables.
 """
 
 from __future__ import annotations
@@ -79,20 +82,61 @@ def iqm_bootstrap(values: list[float], n_boot: int = 2000, seed: int = 42) -> di
     }
 
 
+def kaplan_meier_time_to_solve(runs: list[dict[str, Any]]) -> dict[str, Any]:
+    """Proper right-censored survival summary for steps_to_first_solve (R2-13.3)."""
+    if not runs:
+        return {"n": 0, "solved_fraction": 0.0, "km_median": None, "cond_median_solvers": None}
+    events = [
+        (float(r["summary"]["steps_to_first_solve"]), not bool(r["summary"].get("censored_first_solve", False)))
+        for r in runs
+    ]
+    n = len(events)
+    solved_times = sorted(t for t, ev in events if ev)
+    solved_frac = len(solved_times) / n
+    cond_med = float(np.median(solved_times)) if solved_times else None
+
+    # Standard product-limit Kaplan-Meier survival curve S(t) = P(T > t)
+    events.sort(key=lambda x: x[0])
+    at_risk = n
+    surv = 1.0
+    km_med: float | None = None
+    i = 0
+    while i < n:
+        t = events[i][0]
+        d = 0
+        c = 0
+        while i < n and events[i][0] == t:
+            if events[i][1]:
+                d += 1
+            else:
+                c += 1
+            i += 1
+        if d > 0 and at_risk > 0:
+            surv *= 1.0 - d / at_risk
+            if km_med is None and surv <= 0.5:
+                km_med = float(t)
+        at_risk -= d + c
+
+    return {
+        "n": n,
+        "solved_fraction": float(solved_frac),
+        "km_median": km_med,
+        "cond_median_solvers": cond_med,
+    }
+
+
 def adjust_pvalues(pvals: list[float]) -> tuple[list[float], list[float]]:
     """Compute Holm-Bonferroni and Benjamini-Hochberg FDR adjusted p-values."""
     m = len(pvals)
     if m == 0:
         return [], []
     order = np.argsort(pvals)
-    # Holm-Bonferroni step-down
     holm = np.empty(m, dtype=np.float64)
     running_max = 0.0
     for rank, idx in enumerate(order):
         val = min(1.0, pvals[idx] * (m - rank))
         running_max = max(running_max, val)
         holm[idx] = running_max
-    # Benjamini-Hochberg step-up
     bh = np.empty(m, dtype=np.float64)
     running_min = 1.0
     for rev_rank in range(m - 1, -1, -1):
@@ -103,17 +147,24 @@ def adjust_pvalues(pvals: list[float]) -> tuple[list[float], list[float]]:
     return holm.tolist(), bh.tolist()
 
 
-def load_jsonl_records(results_dir: pathlib.Path) -> list[dict[str, Any]]:
-    raw_path = results_dir / "runs.jsonl"
-    gz_path = results_dir / "runs.jsonl.gz"
+def _load_jsonl_pair(results_dir: pathlib.Path, stem: str) -> list[dict[str, Any]]:
+    raw_path = results_dir / f"{stem}.jsonl"
+    gz_path = results_dir / f"{stem}.jsonl.gz"
     if raw_path.exists():
         lines = raw_path.read_text(encoding="utf-8").splitlines()
     elif gz_path.exists():
         with gzip.open(gz_path, "rt", encoding="utf-8") as fh:
             lines = fh.read().splitlines()
     else:
-        raise FileNotFoundError(f"Neither {raw_path} nor {gz_path} found.")
+        return []
     return [json.loads(ln) for ln in lines if ln.strip()]
+
+
+def load_jsonl_records(results_dir: pathlib.Path) -> list[dict[str, Any]]:
+    recs = _load_jsonl_pair(results_dir, "runs")
+    if not recs:
+        raise FileNotFoundError(f"Neither runs.jsonl nor runs.jsonl.gz found in {results_dir}.")
+    return recs
 
 
 def _summarize_cell(runs: list[dict[str, Any]]) -> dict[str, Any]:
@@ -125,12 +176,21 @@ def _summarize_cell(runs: list[dict[str, Any]]) -> dict[str, Any]:
         for r in runs
         if r["summary"].get("epistemic_auroc_mean") is not None
     ]
-    return {
+    ood_vals = [
+        float(r["summary"]["eval_ood_greedy_success_rate"])
+        for r in runs
+        if "eval_ood_greedy_success_rate" in r["summary"]
+    ]
+    k_ood = sum(1 for v in ood_vals if v >= 0.5)
+    out: dict[str, Any] = {
         "n": n,
         "solve_rate_greedy": wilson_ci(k_greedy, n),
         "solve_rate_training": wilson_ci(k_train, n),
         "eval_greedy_success_rate": iqm_bootstrap(
             [float(r["summary"]["eval_greedy_success_rate"]) for r in runs]
+        ),
+        "eval_stoch_success_rate": iqm_bootstrap(
+            [float(r["summary"]["eval_stoch_success_rate"]) for r in runs]
         ),
         "eval_fixed_horizon_coverage": iqm_bootstrap(
             [float(r["summary"]["eval_fixed_horizon_coverage"]) for r in runs]
@@ -150,13 +210,43 @@ def _summarize_cell(runs: list[dict[str, Any]]) -> dict[str, Any]:
         "steps_to_first_solve": iqm_bootstrap(
             [float(r["summary"]["steps_to_first_solve"]) for r in runs]
         ),
+        "steps_to_first_solve_km": kaplan_meier_time_to_solve(runs),
         "total_full_goals": iqm_bootstrap(
             [float(r["summary"]["total_full_goals"]) for r in runs]
         ),
         "epistemic_auroc": iqm_bootstrap(aurocs),
         "trainable_params": int(runs[0]["summary"]["trainable_params"]) if runs else 0,
         "devices": sorted({str(r["summary"]["device"]) for r in runs}),
+        "git_shas": sorted({str(r["summary"].get("git_sha", "unknown")) for r in runs}),
     }
+    if ood_vals:
+        out["solve_rate_ood_greedy"] = wilson_ci(k_ood, len(ood_vals))
+        out["eval_ood_greedy_success_rate"] = iqm_bootstrap(ood_vals)
+    return out
+
+
+def _fisher_row(label: str, c1: dict[str, float], c2: dict[str, float], name_a: str, name_b: str) -> dict[str, Any]:
+    _, p = stats.fisher_exact([[c1["k"], c1["n"] - c1["k"]], [c2["k"], c2["n"] - c2["k"]]])
+    return {
+        "group": label,
+        "method_a": name_a,
+        "method_b": name_b,
+        "k_a": c1["k"],
+        "n_a": c1["n"],
+        "k_b": c2["k"],
+        "n_b": c2["n"],
+        "rate_a": c1["rate"],
+        "rate_b": c2["rate"],
+        "p_raw": float(p),
+    }
+
+
+def _attach_adjusted(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    holm_p, bh_p = adjust_pvalues([r["p_raw"] for r in rows])
+    for row, hp, bp in zip(rows, holm_p, bh_p):
+        row["p_holm"] = hp
+        row["p_bh_fdr"] = bp
+    return rows
 
 
 def summarize_v2_all(results_dir: pathlib.Path) -> dict[str, Any]:
@@ -184,15 +274,36 @@ def summarize_v2_all(results_dir: pathlib.Path) -> dict[str, Any]:
     for regime in PRIMARY_REGIMES:
         main_table[regime] = {m: _summarize_cell(main_grp[(regime, m)]) for m in PRIMARY_METHODS}
 
-    # All-pairs exact Fisher tests on greedy solve rate across PRIMARY_METHODS (R4.3, R4.6)
+    # 1. Pre-declared primary 12-contrast Fisher family (R2-13.2)
+    primary_contrasts_spec = (
+        ("gehc", "gamma_progress"),
+        ("gehc", "ensemble_disagreement"),
+        ("noveld_simhash", "noveld_oracle"),
+    )
+    primary_fisher: list[dict[str, Any]] = []
+    for regime in PRIMARY_REGIMES:
+        for m1, m2 in primary_contrasts_spec:
+            primary_fisher.append(
+                _fisher_row(
+                    regime,
+                    main_table[regime][m1]["solve_rate_greedy"],
+                    main_table[regime][m2]["solve_rate_greedy"],
+                    m1,
+                    m2,
+                )
+            )
+    _attach_adjusted(primary_fisher)
+
+    # 2. All-pairs secondary exact Fisher tests on greedy solve rate (180 pairs)
     pairwise_records: list[dict[str, Any]] = []
     for regime in PRIMARY_REGIMES:
         for i, m1 in enumerate(PRIMARY_METHODS):
             for m2 in PRIMARY_METHODS[i + 1 :]:
                 c1 = main_table[regime][m1]["solve_rate_greedy"]
                 c2 = main_table[regime][m2]["solve_rate_greedy"]
-                table_2x2 = [[c1["k"], c1["n"] - c1["k"]], [c2["k"], c2["n"] - c2["k"]]]
-                _, p_fisher = stats.fisher_exact(table_2x2)
+                _, p_fisher = stats.fisher_exact(
+                    [[c1["k"], c1["n"] - c1["k"]], [c2["k"], c2["n"] - c2["k"]]]
+                )
                 pairwise_records.append(
                     {
                         "regime": regime,
@@ -203,22 +314,84 @@ def summarize_v2_all(results_dir: pathlib.Path) -> dict[str, Any]:
                         "p_raw": float(p_fisher),
                     }
                 )
-    holm_p, bh_p = adjust_pvalues([r["p_raw"] for r in pairwise_records])
-    for rec_p, hp, bp in zip(pairwise_records, holm_p, bh_p):
-        rec_p["p_holm"] = hp
-        rec_p["p_bh_fdr"] = bp
+    _attach_adjusted(pairwise_records)
+
+    # 3. Mann-Whitney U tests on behavioral P(INTERACT | TV) for GEHC vs observation-only methods (R2-6.1, R2-13.1)
+    obs_only = ("no_curiosity", "icm", "rnd", "noveld_simhash", "ensemble_disagreement", "gamma_progress", "hindsight_bvae_proxy")
+    mw_tv_rows: list[dict[str, Any]] = []
+    for regime in ("action_triggered_tv", "persistive_noise", "deceptive_hindsight_siphon"):
+        gehc_vals = [float(r["summary"]["tail_p_interact_given_tv"]) for r in main_grp[(regime, "gehc")]]
+        for other in obs_only:
+            oth_vals = [float(r["summary"]["tail_p_interact_given_tv"]) for r in main_grp[(regime, other)]]
+            if gehc_vals and oth_vals:
+                _, p_mw = stats.mannwhitneyu(gehc_vals, oth_vals, alternative="two-sided")
+                mw_tv_rows.append(
+                    {
+                        "regime": regime,
+                        "method_a": "gehc",
+                        "method_b": other,
+                        "mean_a": float(np.mean(gehc_vals)),
+                        "mean_b": float(np.mean(oth_vals)),
+                        "p_raw": float(p_mw),
+                    }
+                )
+    _attach_adjusted(mw_tv_rows)
 
     rf_table: dict[str, dict[str, Any]] = {}
     for regime in REWARD_FREE_REGIMES:
         rf_table[regime] = {m: _summarize_cell(rf_grp[(regime, m)]) for m in PRIMARY_METHODS}
 
     abl_table: dict[str, dict[str, Any]] = {}
+    abl_fisher: list[dict[str, Any]] = []
     for regime in ("action_triggered_tv", "persistive_noise"):
         abl_table[regime] = {
             v: _summarize_cell(abl_grp[(regime, v)]) for v in GEHC_ABLATION_VARIANTS
         }
+        full_c = abl_table[regime]["gehc_full"]["solve_rate_greedy"]
+        for v in GEHC_ABLATION_VARIANTS:
+            if v == "gehc_full":
+                continue
+            abl_fisher.append(
+                _fisher_row(regime, full_c, abl_table[regime][v]["solve_rate_greedy"], "gehc_full", v)
+            )
+    _attach_adjusted(abl_fisher)
 
     probes_table = {k: _summarize_cell(v) for k, v in sorted(probe_grp.items())}
+    probe_fisher: list[dict[str, Any]] = []
+    if "probe_preorder|violate=False" in probes_table and "probe_preorder|violate=True" in probes_table:
+        probe_fisher.append(
+            _fisher_row(
+                "probe_preorder",
+                probes_table["probe_preorder|violate=False"]["solve_rate_greedy"],
+                probes_table["probe_preorder|violate=True"]["solve_rate_greedy"],
+                "violate=False",
+                "violate=True",
+            )
+        )
+    if "probe_clamp|clamp=False" in probes_table and "probe_clamp|clamp=True" in probes_table:
+        probe_fisher.append(
+            _fisher_row(
+                "probe_clamp",
+                probes_table["probe_clamp|clamp=False"]["solve_rate_greedy"],
+                probes_table["probe_clamp|clamp=True"]["solve_rate_greedy"],
+                "clamp=False",
+                "clamp=True",
+            )
+        )
+    _attach_adjusted(probe_fisher)
+
+    # 4. Separate provenance-isolated v2.1 supplement aggregation (if present)
+    supp_recs = [r for r in _load_jsonl_pair(results_dir, "runs_v2_1_supplement") if r.get("ok")]
+    supp_summary: dict[str, Any] = {}
+    if supp_recs:
+        s_grp: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for rec in supp_recs:
+            parts = rec["tag"].split("|")
+            s_grp["|".join(parts[:-1])].append(rec)
+        supp_summary["cells"] = {k: _summarize_cell(v) for k, v in sorted(s_grp.items())}
+        supp_manifest_p = results_dir / "manifest_v2_1_supplement.json"
+        if supp_manifest_p.exists():
+            supp_summary["manifest"] = json.loads(supp_manifest_p.read_text())
 
     sym_raw = json.loads((results_dir / "symbolic_verification.json").read_text())
     gpu_raw = (
@@ -236,10 +409,15 @@ def summarize_v2_all(results_dir: pathlib.Path) -> dict[str, Any]:
         "manifest": manifest,
         "symbolic_verification": sym_raw,
         "main_matrix": main_table,
+        "primary_fisher_contrasts": primary_fisher,
         "pairwise_fisher_solve_rate": pairwise_records,
+        "mannwhitney_tv_capture": mw_tv_rows,
         "reward_free": rf_table,
         "gehc_ablations": abl_table,
+        "ablation_fisher_tests": abl_fisher,
         "probes": probes_table,
+        "probe_fisher_tests": probe_fisher,
+        "v2_1_supplement": supp_summary,
         "gpu_scaling": gpu_raw,
     }
     (results_dir / "aggregated_summary.json").write_text(json.dumps(out, indent=2))

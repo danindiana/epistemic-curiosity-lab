@@ -24,6 +24,7 @@ from epistemic_curiosity.mechanisms import (
     ALL_METHODS,
     BaseCuriosityModule,
     MechanismConfig,
+    NovelDLearnedHashModule,
     NovelDSimHashModule,
     build_curiosity_module,
     fisher_rao_geodesic_distance,
@@ -163,7 +164,7 @@ def test_env_regimes_gpu_step_and_reset(regime: str) -> None:
         assert probe is None
 
 
-@pytest.mark.parametrize("method", ALL_METHODS)
+@pytest.mark.parametrize("method", (*ALL_METHODS, "constant_bonus", "noveld_learned_hash"))
 def test_all_curiosity_mechanisms_forward_and_update(method: str) -> None:
     cfg = MechanismConfig(obs_dim=48, num_actions=5, hidden_dim=64)
     mod = build_curiosity_module(method, cfg).to(DEVICE)
@@ -173,7 +174,7 @@ def test_all_curiosity_mechanisms_forward_and_update(method: str) -> None:
     actions = torch.randint(0, 5, (64,), device=DEVICE)
     ep_counts = torch.ones(64, dtype=torch.int32, device=DEVICE)
 
-    if isinstance(mod, NovelDSimHashModule):
+    if isinstance(mod, (NovelDSimHashModule, NovelDLearnedHashModule)):
         counts = mod.compute_simhash_ep_counts(
             next_obs.reshape(4, 16, 48), torch.zeros((4, 16), dtype=torch.bool, device=DEVICE)
         )
@@ -191,9 +192,13 @@ def test_all_curiosity_mechanisms_forward_and_update(method: str) -> None:
 
 
 def test_nondegenerate_white_noise_vanishing_gamma_and_gehc() -> None:
-    """R5.3 & R5.11: non-degenerate random obs + stationary Gaussian white noise next_obs.
-    Verifies signed gamma_progress AND GEHC (with paired encoder shadows!) stay near 0
-    relative to reward std, while sample-wise clamping introduces positive half-normal bias.
+    """R5.3, R5.11, R2-5.1, R2-14.5: non-degenerate random obs + stationary Gaussian white noise.
+    Verifies:
+      1. Signed gamma_progress and prior-denoised (z=0) GEHC (both progress-only and full)
+         have non-positive / near-zero mean on stationary white noise.
+      2. Sample-wise clamping injects strictly positive half-normal bias.
+      3. Geodesic-only mode (progress_mode='none') exhibits a small bounded non-negative SGD
+         weight-jitter floor (< 0.05) which is explicitly controlled for via constant_bonus.
     """
     torch.manual_seed(123)
     gp_signed = build_curiosity_module(
@@ -205,47 +210,60 @@ def test_nondegenerate_white_noise_vanishing_gamma_and_gehc() -> None:
             obs_dim=16, num_actions=5, hidden_dim=64, ema_gamma=0.95, clamp_lp_nonnegative=True
         ),
     ).to(DEVICE)
-    gehc = build_curiosity_module(
+    gehc_prog = build_curiosity_module(
         "gehc",
         MechanismConfig(
             obs_dim=16, num_actions=5, hidden_dim=64, gehc_use_geodesic=False, gehc_use_empowerment_gate=False
         ),
     ).to(DEVICE)
+    gehc_full = build_curiosity_module(
+        "gehc", MechanismConfig(obs_dim=16, num_actions=5, hidden_dim=64)
+    ).to(DEVICE)
+    gehc_geo_only = build_curiosity_module(
+        "gehc",
+        MechanismConfig(obs_dim=16, num_actions=5, hidden_dim=64, gehc_progress_mode="none"),
+    ).to(DEVICE)
 
-    # Non-degenerate warmup on standard normal obs so obs_rms has var ~ 1 (NOT degenerate zeros!)
     warm = torch.randn(1024, 16, device=DEVICE)
-    for m in (gp_signed, gp_clamped, gehc):
+    for m in (gp_signed, gp_clamped, gehc_prog, gehc_full, gehc_geo_only):
         m.warmup_obs_rms(warm)
 
-    signed_r, clamped_r, gehc_r = [], [], []
+    signed_r, clamped_r, gehc_prog_r, gehc_full_r, gehc_geo_r = [], [], [], [], []
     signed_stds = []
     for step in range(90):
         obs = torch.randn(256, 16, device=DEVICE)
         act = torch.randint(0, 5, (256,), device=DEVICE)
-        next_obs = torch.randn(256, 16, device=DEVICE) * 2.0  # pure stationary white noise
+        next_obs = torch.randn(256, 16, device=DEVICE) * 2.0
         r_s, _ = gp_signed.compute_intrinsic_reward(obs, act, next_obs)
         r_c, _ = gp_clamped.compute_intrinsic_reward(obs, act, next_obs)
-        r_g, _ = gehc.compute_intrinsic_reward(obs, act, next_obs)
+        r_gp, _ = gehc_prog.compute_intrinsic_reward(obs, act, next_obs)
+        r_gf, _ = gehc_full.compute_intrinsic_reward(obs, act, next_obs)
+        r_gg, _ = gehc_geo_only.compute_intrinsic_reward(obs, act, next_obs)
         if step >= 45:
             signed_r.append(float(r_s.mean().item()))
             signed_stds.append(float(r_s.std().item()))
             clamped_r.append(float(r_c.mean().item()))
-            gehc_r.append(float(r_g.mean().item()))
+            gehc_prog_r.append(float(r_gp.mean().item()))
+            gehc_full_r.append(float(r_gf.mean().item()))
+            gehc_geo_r.append(float(r_gg.mean().item()))
         gp_signed.update(obs, act, next_obs)
         gp_clamped.update(obs, act, next_obs)
-        gehc.update(obs, act, next_obs)
+        gehc_prog.update(obs, act, next_obs)
+        gehc_full.update(obs, act, next_obs)
+        gehc_geo_only.update(obs, act, next_obs)
 
     mean_s = float(np.mean(signed_r))
     mean_std = float(np.mean(signed_stds))
     mean_c = float(np.mean(clamped_r))
-    mean_g = float(np.mean(gehc_r))
+    mean_gp = float(np.mean(gehc_prog_r))
+    mean_gf = float(np.mean(gehc_full_r))
+    mean_gg = float(np.mean(gehc_geo_r))
 
-    # Signed gamma_progress mean must be <= ~0 (small negative per finite-sample SGD check 1)
     assert mean_s < 0.15 * max(mean_std, 1e-3), f"Signed LP positive bias too large: {mean_s}"
-    # Clamped LP must show strictly larger positive half-normal bias than signed LP
     assert mean_c > mean_s + 0.01, f"Expected clamped ({mean_c}) > signed ({mean_s})"
-    # Paired-shadow GEHC must NOT have large positive encoder-drift bias on stationary noise!
-    assert mean_g < 0.05, f"GEHC paired-shadow positive drift on white noise: {mean_g}"
+    assert mean_gp < 0.05, f"GEHC prior-denoised progress positive drift: {mean_gp}"
+    assert mean_gf < 0.05, f"Full GEHC positive drift on white noise: {mean_gf}"
+    assert 0.0 <= mean_gg < 0.05, f"Geodesic-only floor out of expected [0, 0.05): {mean_gg}"
 
 
 def test_empowerment_passive_noise_vanishes() -> None:
@@ -354,3 +372,49 @@ def test_gehc_all_ablation_modes() -> None:
         r, _ = mod.compute_intrinsic_reward(obs, act, next_obs)
         u = mod.update(obs, act, next_obs)
         assert torch.isfinite(r).all() and math.isfinite(u["curiosity_loss"])
+
+
+def test_procedural_layout_seed_parity_and_tv_distance() -> None:
+    """R2-1.1 & R2-14.4: train/eval/probe share identical walls & tv_pos via layout_seed,
+    and every procedural TV candidate stays at Chebyshev distance >= 3 from start (1,1).
+    """
+    for s in range(10):
+        e_train = CurioMazeGPU(
+            EnvConfig(regime="action_triggered_tv", num_envs=8, randomize_layout=True, layout_seed=s, seed=s + 1000),
+            device=DEVICE,
+        )
+        e_eval = CurioMazeGPU(
+            EnvConfig(regime="action_triggered_tv", num_envs=8, randomize_layout=True, layout_seed=s, seed=s + 50001),
+            device=DEVICE,
+        )
+        assert torch.equal(e_train.walls, e_eval.walls)
+        assert e_train.tv_pos == e_eval.tv_pos
+        cheb = max(abs(e_train.tv_pos[0] - 1), abs(e_train.tv_pos[1] - 1))
+        assert cheb >= 3, f"TV {e_train.tv_pos} too close to start (1,1): Chebyshev={cheb}"
+
+        # Probe must succeed (internal assert enforces 100% negative TV trigger & 0% wall starts)
+        probe = e_train.sample_offpolicy_diagnostic_batch(n_per_class=64, seed=s + 9000)
+        assert probe is not None
+        assert probe[3].shape == (128,)
+
+
+def test_terminate_on_goal_false_never_resets() -> None:
+    """R2-3.1: fixed-horizon eval with terminate_on_goal=False must never reset on goal."""
+    env = CurioMazeGPU(
+        EnvConfig(regime="clean_sparse", num_envs=4, max_steps=200, terminate_on_goal=False, seed=0),
+        device=DEVICE,
+    )
+    env.row[:] = 11
+    env.col[:] = 10
+    env.has_key[:] = True
+    # Step RIGHT onto Goal (11,11) WITH key: reward=+1.0, reached_full_goal=True, done=False!
+    _, rew, done, info = env.step(torch.full((4,), 3, dtype=torch.long, device=DEVICE))
+    assert torch.all(rew == 1.0)
+    assert bool(info["reached_full_goal"].all().item())
+    assert not bool(done.any().item()), "terminate_on_goal=False must NOT reset on goal!"
+    assert bool((env.row == 11).all().item() and (env.col == 11).all().item())
+    # Run remaining 198 steps: still no reset until step 200 truncation
+    for _ in range(198):
+        _, _, d2, _ = env.step(torch.full((4,), 4, dtype=torch.long, device=DEVICE))
+        assert not bool(d2.any().item())
+    env.assert_no_wall_violations()

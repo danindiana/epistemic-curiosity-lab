@@ -30,18 +30,42 @@ from torch.distributions import Categorical
 from epistemic_curiosity.envs import CurioMazeGPU, EnvConfig, RegimeName
 from epistemic_curiosity.mechanisms import (
     MechanismConfig,
+    NovelDLearnedHashModule,
     NovelDSimHashModule,
     build_curiosity_module,
 )
 
+TRACKED_SOURCE_PATHS: tuple[str, ...] = (
+    "src",
+    "tests",
+    "experiments",
+    "pyproject.toml",
+    "requirements.lock",
+)
+
 
 def get_git_provenance() -> dict[str, Any]:
-    """Capture exact git SHA and dirty-tree status for provenance stamping (R1.2, R1.7)."""
+    """Capture exact git SHA and content-hashed dirtiness over tracked source paths (R2-4.1)."""
     try:
-        sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL).strip()
-        diff_stat = subprocess.check_output(["git", "status", "--porcelain"], text=True, stderr=subprocess.DEVNULL).strip()
-        dirty = bool(diff_stat)
-        diff_hash = hashlib.sha256(diff_stat.encode()).hexdigest()[:12] if dirty else "clean"
+        sha = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL
+        ).strip()
+        status_src = subprocess.check_output(
+            ["git", "status", "--porcelain", "--", *TRACKED_SOURCE_PATHS],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        dirty = bool(status_src)
+        if dirty:
+            diff_content = subprocess.check_output(
+                ["git", "diff", "HEAD", "--", *TRACKED_SOURCE_PATHS],
+                text=True,
+                stderr=subprocess.DEVNULL,
+            )
+            payload = f"{status_src}\n---\n{diff_content}"
+            diff_hash = hashlib.sha256(payload.encode()).hexdigest()[:12]
+        else:
+            diff_hash = "clean"
         return {"git_sha": sha, "git_dirty": dirty, "git_diff_hash": diff_hash}
     except Exception:  # noqa: BLE001
         return {"git_sha": "unknown", "git_dirty": True, "git_diff_hash": "unknown"}
@@ -215,17 +239,24 @@ def evaluate_policy_heldout(
     cfg: PPOConfig,
     device: torch.device,
 ) -> dict[str, float]:
-    """Run held-out evaluation episodes separated from training (R3.3, R4.8).
+    """Run held-out evaluation episodes separated from training (R3.3, R4.8, R2-1.1, R2-3.1).
 
     Evaluates:
-      1. Greedy policy success rate (1 full episode per env, deterministic argmax).
-      2. Stochastic policy success rate (1 full episode per env, sampled actions).
-      3. Fixed-horizon non-terminating exploration coverage & spatial visitation entropy
-         (200 steps without goal reset, so exploitation does NOT depress coverage!).
+      1. Greedy policy success rate on the MATCHED training layout (1 episode per env).
+      2. Stochastic policy success rate & TRUE non-terminating fixed-horizon coverage
+         (terminate_on_goal=False, 200 continuous steps without goal resets!).
+      3. When randomize_layout=True, also runs an explicit zero-shot OOD layout transfer pass
+         on a distinct held-out layout_seed so in-distribution vs. OOD generalization are separated.
     """
     n_eval = max(1, cfg.eval_episodes)
+    in_dist_layout_seed = cfg.seed if cfg.randomize_layout else None
 
-    def _run_eval_pass(greedy: bool, ignore_goal_termination: bool) -> dict[str, float]:
+    def _run_eval_pass(
+        greedy: bool,
+        terminate_on_goal: bool,
+        layout_seed: int | None,
+        dyn_seed_offset: int,
+    ) -> dict[str, float]:
         eval_env = CurioMazeGPU(
             EnvConfig(
                 regime=cfg.regime,
@@ -236,7 +267,9 @@ def evaluate_policy_heldout(
                 persistive_std=cfg.persistive_std,
                 oscillator_period=cfg.oscillator_period,
                 randomize_layout=cfg.randomize_layout,
-                seed=cfg.seed + (50001 if greedy else 60001),
+                layout_seed=layout_seed,
+                terminate_on_goal=terminate_on_goal,
+                seed=cfg.seed + dyn_seed_offset,
             ),
             device=device,
         )
@@ -260,12 +293,9 @@ def evaluate_policy_heldout(
             cell_counts[batch_idx, info["cell_id"]] += 1.0
             tv_in += int(info["in_tv_zone"].to(torch.int32).sum().item())
             tv_trig += int(info["tv_triggered"].to(torch.int32).sum().item())
-            if ignore_goal_termination and info["reached_full_goal"].any():
-                # Continue walking rather than measuring truncated shortest-path episodes
-                pass
             obs = eval_env._get_obs()
 
-        # Spatial coverage over the full 200-step window + Shannon visitation entropy (nats)
+        eval_env.assert_no_wall_violations()
         unique_cov = (cell_counts > 0).float().sum(dim=-1) / float(eval_env.navigable_count)
         probs = cell_counts / cell_counts.sum(dim=-1, keepdim=True).clamp_min(1.0)
         ent = -(probs * torch.log(probs.clamp_min(1e-12))).sum(dim=-1)
@@ -276,15 +306,28 @@ def evaluate_policy_heldout(
             "p_interact_given_tv": float(tv_trig / max(1, tv_in)),
         }
 
-    greedy_res = _run_eval_pass(greedy=True, ignore_goal_termination=False)
-    stoch_res = _run_eval_pass(greedy=False, ignore_goal_termination=True)
-    return {
+    greedy_res = _run_eval_pass(
+        greedy=True, terminate_on_goal=True, layout_seed=in_dist_layout_seed, dyn_seed_offset=50001
+    )
+    stoch_res = _run_eval_pass(
+        greedy=False, terminate_on_goal=False, layout_seed=in_dist_layout_seed, dyn_seed_offset=60001
+    )
+    out = {
         "eval_greedy_success_rate": greedy_res["success_rate"],
         "eval_stoch_success_rate": stoch_res["success_rate"],
         "eval_fixed_horizon_coverage": stoch_res["fixed_horizon_coverage"],
         "eval_visitation_entropy_nats": stoch_res["visitation_entropy_nats"],
         "eval_p_interact_given_tv": stoch_res["p_interact_given_tv"],
     }
+    if cfg.randomize_layout:
+        ood_res = _run_eval_pass(
+            greedy=True,
+            terminate_on_goal=True,
+            layout_seed=cfg.seed + 99999,
+            dyn_seed_offset=70001,
+        )
+        out["eval_ood_greedy_success_rate"] = ood_res["success_rate"]
+    return out
 
 
 def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
@@ -297,6 +340,7 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
     if dev.type == "cuda":
         torch.cuda.manual_seed_all(cfg.seed)
 
+    layout_seed = cfg.seed if cfg.randomize_layout else None
     env = CurioMazeGPU(
         EnvConfig(
             regime=cfg.regime,
@@ -307,6 +351,7 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
             persistive_std=cfg.persistive_std,
             oscillator_period=cfg.oscillator_period,
             randomize_layout=cfg.randomize_layout,
+            layout_seed=layout_seed,
             seed=cfg.seed + 1000,
         ),
         device=dev,
@@ -322,7 +367,7 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
     ).to(dev)
     trainable_params = int(sum(p.numel() for p in curiosity.parameters() if p.requires_grad))
 
-    # Random-policy obs_rms warmup prior to Rollout 1 (§2.8)
+    # Random-policy obs_rms warmup prior to Rollout 1 (§2.8) on the SAME layout (R2-1.1)
     if cfg.obs_rms_warmup_steps > 0:
         warm_env = CurioMazeGPU(
             EnvConfig(
@@ -334,6 +379,7 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
                 persistive_std=cfg.persistive_std,
                 oscillator_period=cfg.oscillator_period,
                 randomize_layout=cfg.randomize_layout,
+                layout_seed=layout_seed,
                 seed=cfg.seed + 2000,
             ),
             device=dev,
@@ -344,6 +390,7 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
             ra = torch.randint(0, env.NUM_ACTIONS, (cfg.num_envs,), generator=warm_gen, device=dev)
             nxt, _, _, _ = warm_env.step(ra)
             warm_chunks.append(nxt)
+        warm_env.assert_no_wall_violations()
         curiosity.warmup_obs_rms(torch.cat(warm_chunks, dim=0))
 
     agent = DualHeadActorCritic(env.OBS_DIM, env.NUM_ACTIONS, hidden_dim=cfg.hidden_dim).to(dev)
@@ -404,8 +451,11 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
             total_full_goals += solved_now
             obs = env._get_obs()
 
-        # Observation-only NovelD SimHash computes episodic counts strictly from raw obs (R4.1)
-        if isinstance(curiosity, NovelDSimHashModule):
+        env.assert_no_wall_violations()
+
+        # Observation-only NovelD (raw or learned-embedding SimHash) computes episodic counts
+        # strictly from observations without privileged ground-truth state IDs (R4.1, R2-10.1)
+        if isinstance(curiosity, (NovelDSimHashModule, NovelDLearnedHashModule)):
             ep_counts_buf = curiosity.compute_simhash_ep_counts(buf_next_obs, buf_dones)
 
         flat_obs = buf_obs.reshape(-1, env.OBS_DIM)
@@ -452,6 +502,8 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
         abs_int = raw_int_flat.abs()
         tot_abs_int = float(abs_int.sum().item())
         tv_int_share = float(abs_int[in_tv_mask].sum().item() / max(tot_abs_int, 1e-12))
+        # Signed share on actual tv_triggered transitions (R2-14.6)
+        tv_signed_int_share = float(raw_int_flat[tv_mask].sum().item() / max(tot_abs_int, 1e-12))
 
         auroc_val = None
         if offpolicy_probe is not None and (update_idx % 5 == 0 or update_idx == cfg.num_updates):
@@ -540,6 +592,7 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
             "tv_dwell_rate": float(n_in_tv / max(1, T * B)),
             "p_interact_given_tv": p_interact_given_tv,
             "tv_int_share": tv_int_share,
+            "tv_signed_int_share": tv_signed_int_share,
             "total_full_goals": float(total_full_goals),
             "epistemic_auroc": float(auroc_val) if auroc_val is not None else -1.0,
             "policy_entropy": last_ent,
@@ -575,6 +628,11 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
         "eval_fixed_horizon_coverage": eval_metrics["eval_fixed_horizon_coverage"],
         "eval_visitation_entropy_nats": eval_metrics["eval_visitation_entropy_nats"],
         "eval_p_interact_given_tv": eval_metrics["eval_p_interact_given_tv"],
+        **(
+            {"eval_ood_greedy_success_rate": eval_metrics["eval_ood_greedy_success_rate"]}
+            if "eval_ood_greedy_success_rate" in eval_metrics
+            else {}
+        ),
         "steps_to_first_solve": int(steps_to_first_solve) if steps_to_first_solve is not None else int(total_steps + 1),
         "censored_first_solve": bool(steps_to_first_solve is None),
         "total_full_goals": int(total_full_goals),
@@ -584,6 +642,7 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
         "tail_tv_dwell_rate": float(np.mean([h["tv_dwell_rate"] for h in tail])),
         "tail_p_interact_given_tv": float(np.mean([h["p_interact_given_tv"] for h in tail])),
         "tail_tv_int_share": float(np.mean([h["tv_int_share"] for h in tail])),
+        "tail_tv_signed_int_share": float(np.mean([h["tv_signed_int_share"] for h in tail])),
         "epistemic_auroc_mean": float(np.mean(valid_aurocs)) if valid_aurocs else None,
         "trainable_params": trainable_params,
         "elapsed_s": float(elapsed_s),
