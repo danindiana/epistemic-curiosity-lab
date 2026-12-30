@@ -1,15 +1,17 @@
 {
   "git": {
-    "git_sha": "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c",
+    "git_sha": "2e2c8320f0b08bcfe2c54ccb6ad4e1b5268a2ae6",
     "git_dirty": false,
     "git_diff_hash": "clean"
   },
   "torch_version": "2.11.0+cu128",
   "cuda_version": "12.8",
+  "cpu_threads": 2,
   "devices": [
     {
       "device": "cpu",
       "device_name": "CPU",
+      "config": "exact_gpu_scaling_B32_gehc",
       "trials": 5,
       "passed": 5,
       "failed": 0,
@@ -18,16 +20,18 @@
     {
       "device": "cuda:0",
       "device_name": "NVIDIA GeForce RTX 4080 SUPER",
-      "trials": 5,
-      "passed": 5,
+      "config": "exact_gpu_scaling_B32_gehc",
+      "trials": 25,
+      "passed": 25,
       "failed": 0,
       "errors": []
     },
     {
       "device": "cuda:1",
       "device_name": "NVIDIA GeForce RTX 5070",
-      "trials": 5,
-      "passed": 5,
+      "config": "exact_gpu_scaling_B32_gehc",
+      "trials": 25,
+      "passed": 25,
       "failed": 0,
       "errors": []
     }

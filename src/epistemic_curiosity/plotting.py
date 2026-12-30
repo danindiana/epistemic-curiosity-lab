@@ -38,7 +38,8 @@ METHOD_META: dict[str, tuple[str, str]] = {
     "no_curiosity": ("No Curiosity (PPO)", "#64748B"),
     "icm": ("ICM (+ obs_rms)", "#EF4444"),
     "rnd": ("RND (Burda '19)", "#F97316"),
-    "noveld_simhash": ("NovelD (SimHash, Fair)", "#F59E0B"),
+    "noveld_simhash": ("NovelD (Raw SimHash)", "#F59E0B"),
+    "noveld_learned_hash": ("NovelD (Learned Hash)", "#FB923C"),
     "noveld_oracle": ("NovelD (Oracle ERIR*)", "#EAB308"),
     "oracle_count": ("Oracle 1/√N (Upper*)", "#94A3B8"),
     "ensemble_disagreement": ("Ensemble Disagr.", "#A855F7"),
@@ -226,19 +227,31 @@ def plot_solve_rate_and_rewardfree(agg: dict[str, Any], out_dir: pathlib.Path) -
     ax.legend(fontsize=8.2, loc="upper left", ncol=2)
     ax.grid(True, axis="y")
 
-    # Panel B: Pure Reward-Free Exploration (ext_coef=0.0) — Fixed-Horizon Coverage IQM
+    # Panel B: Pure Goal-Free Reward-Free Exploration (v2.2, ext_coef=0.0, goal_enabled=False, 11 methods)
     ax2 = axes[1]
+    supp22 = agg.get("v2_2_supplement", {}).get("cells", {})
+    rf_methods = (
+        [*PRIMARY_METHODS, "noveld_learned_hash"]
+        if "v22_rewardfree|action_triggered_tv|noveld_learned_hash" in supp22
+        else list(PRIMARY_METHODS)
+    )
+    x2 = np.arange(len(rf_methods))
     w2 = 0.34
     rf_cols = ["#F43F5E", "#06B6D4"]
+    use_v22_rf = all(f"v22_rewardfree|{r}|{m}" in supp22 for r in REWARD_FREE_REGIMES for m in rf_methods)
     for k, reg in enumerate(REWARD_FREE_REGIMES):
         iqms, lo_e, hi_e = [], [], []
-        for m in methods:
-            fh = agg["reward_free"][reg][m]["eval_fixed_horizon_coverage"]
+        for m in rf_methods:
+            fh = (
+                supp22[f"v22_rewardfree|{reg}|{m}"]["eval_fixed_horizon_coverage"]
+                if use_v22_rf
+                else agg["reward_free"][reg][m]["eval_fixed_horizon_coverage"]
+            )
             iqms.append(fh["iqm"] * 100.0)
             lo_e.append(max(0.0, (fh["iqm"] - fh["ci_lo"]) * 100.0))
             hi_e.append(max(0.0, (fh["ci_hi"] - fh["iqm"]) * 100.0))
         ax2.bar(
-            x + (k - 0.5) * w2,
+            x2 + (k - 0.5) * w2,
             iqms,
             width=w2,
             yerr=[lo_e, hi_e],
@@ -247,10 +260,15 @@ def plot_solve_rate_and_rewardfree(agg: dict[str, Any], out_dir: pathlib.Path) -
             color=rf_cols[k],
             alpha=0.92,
         )
-    ax2.set_xticks(x)
-    ax2.set_xticklabels([METHOD_META[m][0] for m in methods], rotation=32, ha="right", fontsize=8.5)
-    ax2.set_ylabel("Fixed-Horizon Spatial Coverage IQM (% ± 95% CI) ↑")
-    ax2.set_title("(b) Pure Reward-Free Exploration (ext_coef=0.0, Zero Exploitation Confound)")
+    ax2.set_xticks(x2)
+    ax2.set_xticklabels([METHOD_META[m][0] for m in rf_methods], rotation=32, ha="right", fontsize=8.3)
+    ax2.set_ylim(0, 56 if use_v22_rf else 72)
+    ax2.set_ylabel("Goal-Free 200-Step Spatial Coverage IQM (% ± 95% CI) ↑")
+    ax2.set_title(
+        "(b) Goal-Free Reward-Free Exploration (v2.2, ext_coef=0, goal_enabled=False)"
+        if use_v22_rf
+        else "(b) Pure Reward-Free Exploration (ext_coef=0.0, Zero Exploitation Confound)"
+    )
     ax2.legend(fontsize=8.5, loc="upper right")
     ax2.grid(True, axis="y")
 
@@ -407,10 +425,11 @@ def plot_ablations_and_redteam(agg: dict[str, Any], out_dir: pathlib.Path) -> No
     fig, axes = plt.subplots(2, 2, figsize=(15.8, 10.6), dpi=200)
     probes = agg["probes"]
 
-    # (a) Exploratory GEHC Ablations + Constant-Bonus Control (10 seeds; 0/12 Fisher p<0.05)
+    # (a) Exploratory GEHC Ablations + Controls (10 seeds; 0/12 base ablations Fisher p<0.05)
     ax = axes[0, 0]
     abl = agg["gehc_ablations"]
     supp_cells = agg.get("v2_1_supplement", {}).get("cells", {})
+    supp22_cells = agg.get("v2_2_supplement", {}).get("cells", {})
     variants = [
         ("gehc_full", "GEHC Full", "#EC4899"),
         ("gehc_no_hindsight", "− Hindsight", "#60A5FA"),
@@ -421,22 +440,49 @@ def plot_ablations_and_redteam(agg: dict[str, Any], out_dir: pathlib.Path) -> No
         ("gehc_no_empowerment", "− Emp. Gate", "#10B981"),
     ]
     abl_regs = ("action_triggered_tv", "persistive_noise")
-    has_cb = all(f"v21_control|{r}|constant_bonus" in supp_cells for r in abl_regs)
-    n_bars = len(variants) + (1 if has_cb else 0)
+    extra_bars: list[tuple[str, str, list[float], str]] = []
+    if all(f"v21_control|{r}|constant_bonus" in supp_cells for r in abl_regs):
+        extra_bars.append(
+            (
+                "Const Bonus (r=1)",
+                "#94A3B8",
+                [supp_cells[f"v21_control|{r}|constant_bonus"]["solve_rate_greedy"]["rate"] * 100.0 for r in abl_regs],
+                "//",
+            )
+        )
+    if all(f"v22_shuffled|{r}|shuffled_gehc_geo" in supp22_cells for r in abl_regs):
+        extra_bars.append(
+            (
+                "Shuffled Geo",
+                "#CBD5E1",
+                [supp22_cells[f"v22_shuffled|{r}|shuffled_gehc_geo"]["solve_rate_greedy"]["rate"] * 100.0 for r in abl_regs],
+                "..",
+            )
+        )
+    n_bars = len(variants) + len(extra_bars)
     x = np.arange(len(abl_regs))
-    w = 0.82 / n_bars
+    w = 0.84 / n_bars
     for k, (vk, vl, vc) in enumerate(variants):
         vals = [abl[r][vk]["solve_rate_greedy"]["rate"] * 100.0 for r in abl_regs]
         ax.bar(x + (k - (n_bars - 1) / 2.0) * w, vals, width=w, label=vl, color=vc, alpha=0.92)
-    if has_cb:
-        cb_vals = [supp_cells[f"v21_control|{r}|constant_bonus"]["solve_rate_greedy"]["rate"] * 100.0 for r in abl_regs]
-        ax.bar(x + ((n_bars - 1) / 2.0) * w, cb_vals, width=w, label="Const Bonus (r=1)", color="#94A3B8", hatch="//", edgecolor="#0F172A", alpha=0.92)
+    for j, (elbl, ecol, evals, ehatch) in enumerate(extra_bars):
+        k = len(variants) + j
+        ax.bar(
+            x + (k - (n_bars - 1) / 2.0) * w,
+            evals,
+            width=w,
+            label=elbl,
+            color=ecol,
+            hatch=ehatch,
+            edgecolor="#0F172A",
+            alpha=0.92,
+        )
     ax.set_xticks(x)
     ax.set_xticklabels(["Action-Triggered TV", "Persistive AR(1) Noise"], fontsize=9.5)
-    ax.set_ylim(0, 118)
+    ax.set_ylim(0, 122)
     ax.set_ylabel("Greedy Solve Rate (%) ↑")
-    ax.set_title("(a) Exploratory GEHC Ablations & Constant-Bonus Control (10 Seeds, n.s.)")
-    ax.legend(ncol=3, fontsize=7.3, loc="upper right")
+    ax.set_title("(a) Exploratory GEHC Ablations & Shuffled/Const Controls (10 Seeds, n.s.)")
+    ax.legend(ncol=3, fontsize=7.1, loc="upper right")
     ax.grid(True, axis="y")
 
     # (b) Gamma-Progress Attentional Indifference Sweep (5 seeds)
@@ -473,28 +519,42 @@ def plot_ablations_and_redteam(agg: dict[str, Any], out_dir: pathlib.Path) -> No
     ax.legend(fontsize=8.3)
     ax.grid(True)
 
-    # (d) Multi-Cycle Non-Stationary Oscillator Sweep (32–1024, >= 3 full 4-matrix cycles each!)
+    # (d) Common-Budget (192-Update) Multi-Cycle Oscillator Sweep (v2.2, zero budget confound!)
     ax = axes[1, 1]
-    avail_periods = [
-        p for p in OSCILLATOR_PERIODS
-        if f"probe_osc|period={p}|gamma_progress" in probes or f"v21_osc|period={p}|gamma_progress" in supp_cells
-    ]
-    px = np.arange(len(avail_periods))
-    for m, col, mk in (("gamma_progress", "#06B6D4", "o"), ("gehc", "#EC4899", "^"), ("noveld_simhash", "#F59E0B", "s")):
-        sr_v, pi_v = [], []
-        for p in avail_periods:
-            cell = supp_cells.get(f"v21_osc|period={p}|{m}") or probes[f"probe_osc|period={p}|{m}"]
-            sr_v.append(cell["solve_rate_greedy"]["rate"] * 100.0)
-            pi_v.append(cell["tail_p_interact_given_tv"]["iqm"] * 100.0)
-        ax.plot(px, sr_v, f"{mk}-", color=col, lw=2.3, ms=7, label=f"{METHOD_META[m][0]}: Solve % ↑")
-        ax.plot(px, pi_v, f"{mk}--", color=col, lw=1.6, ms=5.5, alpha=0.8, label=f"{METHOD_META[m][0]}: P(int|osc) %")
-    ax.set_xticks(px)
-    ax.set_xticklabels([f"{p}\n(≥3 cyc)" for p in avail_periods])
-    ax.set_ylim(0, 112)
-    ax.set_xlabel("Oscillator Switching Period (Env Steps; Every Run ≥ 12×Period Steps)")
+    common_periods = (128, 512, 1024)
+    has_v22_osc = all(f"v22_osc_192|period={p}|gamma_progress" in supp22_cells for p in common_periods)
+    if has_v22_osc:
+        px = np.arange(len(common_periods))
+        for m, col, mk in (("gamma_progress", "#06B6D4", "o"), ("gehc", "#EC4899", "^"), ("noveld_simhash", "#F59E0B", "s")):
+            sr_v = [supp22_cells[f"v22_osc_192|period={p}|{m}"]["solve_rate_greedy"]["rate"] * 100.0 for p in common_periods]
+            pi_v = [supp22_cells[f"v22_osc_192|period={p}|{m}"]["tail_p_interact_given_tv"]["iqm"] * 100.0 for p in common_periods]
+            ax.plot(px, sr_v, f"{mk}-", color=col, lw=2.4, ms=7.5, label=f"{METHOD_META[m][0]}: Solve % ↑")
+            ax.plot(px, pi_v, f"{mk}--", color=col, lw=1.7, ms=5.5, alpha=0.82, label=f"{METHOD_META[m][0]}: P(int|osc) %")
+        ax.set_xticks(px)
+        ax.set_xticklabels([f"P={p}\n(192 upd)" for p in common_periods])
+        ax.set_xlabel("Oscillator Switching Period (Matched 192-Update Budget, ≥3 Full Cycles)")
+        ax.set_title("(d) Budget-Matched Oscillator Revisit Test: 192 Updates (v2.2, 5 Seeds)")
+    else:
+        avail_periods = [
+            p for p in OSCILLATOR_PERIODS
+            if f"probe_osc|period={p}|gamma_progress" in probes or f"v21_osc|period={p}|gamma_progress" in supp_cells
+        ]
+        px = np.arange(len(avail_periods))
+        for m, col, mk in (("gamma_progress", "#06B6D4", "o"), ("gehc", "#EC4899", "^"), ("noveld_simhash", "#F59E0B", "s")):
+            sr_v, pi_v = [], []
+            for p in avail_periods:
+                cell = supp_cells.get(f"v21_osc|period={p}|{m}") or probes[f"probe_osc|period={p}|{m}"]
+                sr_v.append(cell["solve_rate_greedy"]["rate"] * 100.0)
+                pi_v.append(cell["tail_p_interact_given_tv"]["iqm"] * 100.0)
+            ax.plot(px, sr_v, f"{mk}-", color=col, lw=2.3, ms=7, label=f"{METHOD_META[m][0]}: Solve % ↑")
+            ax.plot(px, pi_v, f"{mk}--", color=col, lw=1.6, ms=5.5, alpha=0.8, label=f"{METHOD_META[m][0]}: P(int|osc) %")
+        ax.set_xticks(px)
+        ax.set_xticklabels([f"{p}\n(≥3 cyc)" for p in avail_periods])
+        ax.set_xlabel("Oscillator Switching Period (Env Steps; Every Run ≥ 12×Period Steps)")
+        ax.set_title("(d) Multi-Cycle Oscillator Revisit Test: 32–1024 (5 Seeds)")
+    ax.set_ylim(0, 118)
     ax.set_ylabel("Percentage (%)")
-    ax.set_title("(d) Multi-Cycle Oscillator Revisit Test: 32–1024 (5 Seeds)")
-    ax.legend(fontsize=7.3, ncol=2, loc="upper left")
+    ax.legend(fontsize=7.2, ncol=2, loc="center left")
     ax.grid(True)
 
     fig.suptitle(

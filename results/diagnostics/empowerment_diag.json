@@ -1,14 +1,16 @@
 {
   "git": {
-    "git_sha": "db2e8f15306945aab7ea3beb8c3b41d06f7d5e3c",
+    "git_sha": "2e2c8320f0b08bcfe2c54ccb6ad4e1b5268a2ae6",
     "git_dirty": false,
     "git_diff_hash": "clean"
   },
   "device": "cuda:0",
+  "cpu_threads": 2,
   "seeds": 5,
   "solved_greedy_count": 0,
-  "mean_tail_ba_raw": 1.4863707321030752,
-  "mean_tail_policy_entropy": 1.5025470522365398,
+  "mean_tail_ba_raw": 1.4866281849997383,
+  "mean_tail_policy_entropy": 1.505127854858126,
+  "mean_goalfree_coverage": 0.21903124451637268,
   "geometry_1step_capacity": {
     "room_a_center": {
       "pos": [
@@ -40,46 +42,51 @@
       "seed": 0,
       "eval_greedy_success_rate": 0.0,
       "eval_stoch_success_rate": 0.0,
-      "eval_fixed_horizon_coverage": 0.21937498450279236,
+      "eval_fixed_horizon_coverage": 0.2265625,
+      "eval_visitation_entropy_nats": 2.7996280193328857,
       "total_full_goals": 0,
-      "tail_ba_raw_mean": 1.4946914230074202,
-      "tail_policy_entropy": 1.512691926477211
+      "tail_ba_raw_mean": 1.4919975314821516,
+      "tail_policy_entropy": 1.5086678585835867
     },
     {
       "seed": 1,
       "eval_greedy_success_rate": 0.0,
       "eval_stoch_success_rate": 0.0,
-      "eval_fixed_horizon_coverage": 0.2224999964237213,
+      "eval_fixed_horizon_coverage": 0.20343749225139618,
+      "eval_visitation_entropy_nats": 2.697802782058716,
       "total_full_goals": 4,
-      "tail_ba_raw_mean": 1.4853489739554269,
-      "tail_policy_entropy": 1.5002069076789277
+      "tail_ba_raw_mean": 1.489130130835942,
+      "tail_policy_entropy": 1.50950391191457
     },
     {
       "seed": 2,
       "eval_greedy_success_rate": 0.0,
       "eval_stoch_success_rate": 0.0,
-      "eval_fixed_horizon_coverage": 0.21875,
+      "eval_fixed_horizon_coverage": 0.22499999403953552,
+      "eval_visitation_entropy_nats": 2.785405158996582,
       "total_full_goals": 1,
-      "tail_ba_raw_mean": 1.4889037098203386,
-      "tail_policy_entropy": 1.5030574247773205
+      "tail_ba_raw_mean": 1.4819084320749556,
+      "tail_policy_entropy": 1.4986809047737293
     },
     {
       "seed": 3,
       "eval_greedy_success_rate": 0.0,
       "eval_stoch_success_rate": 0.0,
-      "eval_fixed_horizon_coverage": 0.20421874523162842,
+      "eval_fixed_horizon_coverage": 0.22874999046325684,
+      "eval_visitation_entropy_nats": 2.8197970390319824,
       "total_full_goals": 0,
-      "tail_ba_raw_mean": 1.4766834037644523,
-      "tail_policy_entropy": 1.4994378850928374
+      "tail_ba_raw_mean": 1.4863644242286682,
+      "tail_policy_entropy": 1.5143073709415538
     },
     {
       "seed": 4,
       "eval_greedy_success_rate": 0.0,
       "eval_stoch_success_rate": 0.0,
-      "eval_fixed_horizon_coverage": 0.20796874165534973,
+      "eval_fixed_horizon_coverage": 0.21140624582767487,
+      "eval_visitation_entropy_nats": 2.6619887351989746,
       "total_full_goals": 1,
-      "tail_ba_raw_mean": 1.4862261499677385,
-      "tail_policy_entropy": 1.4973411171564035
+      "tail_ba_raw_mean": 1.483740406376975,
+      "tail_policy_entropy": 1.4944792280771904
     }
   ]
 }
