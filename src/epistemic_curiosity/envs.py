@@ -33,6 +33,8 @@ RegimeName = Literal[
     "deceptive_hindsight_siphon",
 ]
 
+LayoutName = Literal["four_room", "nine_room"]
+
 ALL_REGIMES: tuple[RegimeName, ...] = (
     "clean_sparse",
     "passive_noisy_tv",
@@ -56,6 +58,7 @@ class EnvConfig:
     layout_seed: int | None = None  # separate layout RNG seed (R2-1.1); defaults to seed if None
     terminate_on_goal: bool = True  # False for non-terminating eval (R2-3.1)
     goal_enabled: bool = True  # False for true goal-free exploration eval (R3-2.1)
+    layout: LayoutName = "four_room"  # "nine_room": 16x16 out-of-distribution replication env (v2.6)
     seed: int = 42
 
 
@@ -94,6 +97,42 @@ def _build_four_room_layout() -> torch.Tensor:
     return grid
 
 
+def _build_nine_room_layout() -> torch.Tensor:
+    """Build a 16x16 nine-room snake maze (1 = wall, 0 = free) for the v2.6 replication.
+
+    A 3x3 grid of 4x4 rooms (interiors at rows/cols 1..4, 6..9, 11..14) joined by eight
+    1-cell doorways that form a single Hamiltonian "snake" (a tree, so there are no
+    shortcuts):  R00 -> R01 -> R11 -> R10 -> R20 -> R21 -> R22 -> R12 -> R02.
+
+    Start (1,1) and the TV station (3,2) are in R00, the key (9,1) is in R10 (3 rooms
+    away), and the locked goal (14,9) is in R21 (2 more rooms); R22 -> R12 -> R02 form a
+    3-room dead-end branch (extra exploration space with no task value). The shortest
+    start -> key -> goal path is 33 steps (vs 24 in the four-room maze; a goal at the snake's
+    end, 51 steps, left every non-oracle method at 0/4 in a 150-update pilot), the topology
+    is different, and (unlike the four-room maze, where every TV-zone cell
+    lies on a shortest start -> key path) a TV-free shortest route exists, so TV-zone
+    dwell is optional rather than forced.
+    """
+    n = 16
+    grid = torch.zeros((n, n), dtype=torch.bool)
+    for k in (0, 5, 10, 15):
+        grid[k, :] = True
+        grid[:, k] = True
+    doors = (
+        (2, 5),  # R00 <-> R01 (vertical wall col 5, top band)
+        (5, 7),  # R01 <-> R11 (horizontal wall row 5, middle column band)
+        (7, 5),  # R11 <-> R10
+        (10, 2),  # R10 <-> R20
+        (12, 5),  # R20 <-> R21
+        (13, 10),  # R21 <-> R22
+        (10, 12),  # R22 <-> R12
+        (5, 13),  # R12 <-> R02
+    )
+    for r, c in doors:
+        grid[r, c] = False
+    return grid
+
+
 class CurioMazeGPU:
     """Batched GPU-native 4-room curiosity labyrinth with 6 adversarial noise regimes."""
 
@@ -112,7 +151,20 @@ class CurioMazeGPU:
         self.device = torch.device(device)
         self.num_envs = config.num_envs
 
-        walls_cpu = _build_four_room_layout()
+        if config.layout == "nine_room":
+            if config.randomize_layout:
+                raise ValueError("randomize_layout is only defined for layout='four_room'")
+            # Instance attributes shadow the four-room class constants (v2.6 replication env)
+            self.GRID_SIZE = 16
+            self.START_POS = (1, 1)
+            self.TV_POS = (3, 2)
+            self.KEY_POS = (9, 1)
+            self.GOAL_POS = (14, 9)
+            walls_cpu = _build_nine_room_layout()
+        elif config.layout == "four_room":
+            walls_cpu = _build_four_room_layout()
+        else:
+            raise ValueError(f"Unknown layout: {config.layout!r}")
         self.tv_pos = self.TV_POS
         if config.randomize_layout:
             # Procedural per-seed variation of TV location & internal pillars (R2-1.1, R3-6.1).
@@ -150,7 +202,7 @@ class CurioMazeGPU:
                 indexing="ij",
             ),
             dim=-1,
-        ).reshape(-1, 2)  # (121, 2)
+        ).reshape(-1, 2)  # (GRID_SIZE**2, 2)
         w1 = torch.randn((2, 16), generator=fixed_gen) * 2.2
         b1 = torch.randn((16,), generator=fixed_gen)
         # Smooth learnable manifold per cell (169, 16) for 13x13 grid
@@ -220,8 +272,9 @@ class CurioMazeGPU:
 
     def _room_id(self, r: torch.Tensor, c: torch.Tensor) -> torch.Tensor:
         """0=Room A, 1=Room B, 2=Room C, 3=Room D."""
-        bottom = (r >= 6).long()
-        right = (c >= 6).long()
+        half = self.GRID_SIZE // 2
+        bottom = (r >= half).long()
+        right = (c >= half).long()
         return bottom * 2 + right
 
     def reset(self, mask: torch.Tensor | None = None) -> torch.Tensor:
@@ -522,6 +575,7 @@ class CurioMazeGPU:
                 randomize_layout=self.cfg.randomize_layout,
                 layout_seed=l_seed,
                 terminate_on_goal=False,
+                layout=self.cfg.layout,
                 seed=seed,
             ),
             device=self.device,
@@ -548,7 +602,7 @@ class CurioMazeGPU:
         )
 
         # Positives (label = 1): navigable cells in Rooms C & D taking movement actions
-        cd_cells = free_cells[(free_cells[:, 0] >= 7)]
+        cd_cells = free_cells[(free_cells[:, 0] >= self.GRID_SIZE // 2 + 1)]
         pick_cd = torch.randint(0, cd_cells.shape[0], (n_per_class,), generator=g, device=self.device)
         probe_env.row[n_per_class:] = cd_cells[pick_cd, 0]
         probe_env.col[n_per_class:] = cd_cells[pick_cd, 1]

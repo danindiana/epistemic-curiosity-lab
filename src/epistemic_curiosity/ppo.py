@@ -100,6 +100,7 @@ class PPOConfig:
     persistive_std: float = 0.65
     oscillator_period: int = 128
     randomize_layout: bool = False
+    layout: str = "four_room"  # "nine_room" = v2.6 out-of-distribution replication env
     obs_rms_warmup_steps: int = 8  # 8 * 128 = 1024 random samples before Rollout 1 (§2.8)
     eval_episodes: int = 64
     cpu_threads: int = 2  # explicit thread pinning for cross-host reproducibility (R3-1.1)
@@ -320,6 +321,7 @@ def evaluate_policy_heldout(
                 persistive_std=cfg.persistive_std,
                 oscillator_period=cfg.oscillator_period,
                 randomize_layout=cfg.randomize_layout,
+                layout=cfg.layout,
                 layout_seed=layout_seed,
                 terminate_on_goal=terminate_on_goal,
                 goal_enabled=goal_enabled,
@@ -440,6 +442,7 @@ def _run_experiment_inner(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, A
             persistive_std=cfg.persistive_std,
             oscillator_period=cfg.oscillator_period,
             randomize_layout=cfg.randomize_layout,
+            layout=cfg.layout,
             layout_seed=layout_seed,
             goal_enabled=cfg.goal_enabled,
             seed=cfg.seed + 1000,
@@ -495,6 +498,7 @@ def _run_experiment_inner(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, A
                 persistive_std=cfg.persistive_std,
                 oscillator_period=cfg.oscillator_period,
                 randomize_layout=cfg.randomize_layout,
+                layout=cfg.layout,
                 layout_seed=layout_seed,
                 goal_enabled=cfg.goal_enabled,
                 seed=cfg.seed + 2000,

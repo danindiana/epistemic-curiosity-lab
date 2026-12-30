@@ -125,3 +125,76 @@ RF_MECHANISTIC_ARMS: dict[str, tuple[str, dict[str, object]]] = MECHANISTIC_ARMS
 RF_MECHANISTIC_ENV_SEEDS: tuple[int, ...] = tuple(range(300, 315))
 RF_MECHANISTIC_INIT_SEEDS: tuple[int, ...] = (5000, 6000)
 RF_MECHANISTIC_CONTRASTS: tuple[tuple[str, str], ...] = MECHANISTIC_CONTRASTS
+
+# ==============================================================================
+# PRE-REGISTERED v2.6 SPECIFICATION: EXTERNAL VALIDITY + EQUAL-BUDGET TUNING
+# Committed BEFORE running any v2.6 data. Three stages, run in order by
+# runner.run_v2_6_generalization(); no human choice occurs between stages.
+#
+# Stage A - Equal-budget random-search HPO (exploratory, selection only):
+#   - Methods: HPO_METHODS (4). Each gets the SAME 8 candidate configs: config 0 is the
+#     literature default; configs 1..7 are drawn once from HPO_SEARCH_SEED over
+#     lr ~ logU[1e-4, 1e-3], ent_coef ~ logU[3e-3, 5e-2], int_coef ~ logU[0.25, 4.0]
+#     (int_coef is inert for no_curiosity, so it gets the identical lr/ent_coef grid).
+#   - Tuning data: four_room action_triggered_tv, 55 updates, tuning seeds HPO_TUNE_SEEDS
+#     (disjoint from every confirmatory seed block), 4 x 8 x 3 = 96 trials.
+#   - Selection rule (fixed): maximize mean eval_greedy_success_rate over the 3 tuning
+#     seeds; ties -> higher mean eval_stoch_success_rate; remaining ties -> lower config id.
+#
+# Stage B - Tuned confirmatory (pre-registered, four_room ATV, N = 30/method):
+#   - Each method's selected config, env seeds 600..614 x init offsets (7000, 8000)
+#     -> 120 trials. Contrasts GENERALIZATION_CONTRASTS; two families (Fisher exact on
+#     solved_greedy; Mann-Whitney U on tail_p_interact_given_tv), each Holm-corrected.
+#
+# Stage C - Nine-room replication (pre-registered, literature-default configs, N = 30):
+#   - layout="nine_room" (16x16 snake maze), regimes action_triggered_tv & persistive_noise,
+#     NINE_ROOM_UPDATES = 100 updates (55 left every non-oracle method at 0/4 in a pilot),
+#     env seeds 700..714 x init offsets (9000, 10000), HPO_METHODS -> 240 trials.
+#   - Same contrasts and families per regime (Holm within each 8-test family per regime).
+#   - Pre-stated risk: in a 4-seed pilot only ensemble_disagreement solved (3/4), so
+#     GEHC-vs-PPO solve contrasts may sit at the floor; capture contrasts remain informative.
+# ==============================================================================
+HPO_METHODS: tuple[str, ...] = ("no_curiosity", "icm", "ensemble_disagreement", "gehc")
+HPO_NUM_CONFIGS: int = 8
+HPO_SEARCH_SEED: int = 20261230
+HPO_TUNE_SEEDS: tuple[int, ...] = (500, 501, 502)
+HPO_DEFAULT: dict[str, float] = {"lr": 3e-4, "ent_coef": 0.015, "int_coef": 1.0}
+HPO_BOUNDS: dict[str, tuple[float, float]] = {
+    "lr": (1e-4, 1e-3),
+    "ent_coef": (3e-3, 5e-2),
+    "int_coef": (0.25, 4.0),
+}
+TUNED_ENV_SEEDS: tuple[int, ...] = tuple(range(600, 615))
+TUNED_INIT_SEEDS: tuple[int, ...] = (7000, 8000)
+NINE_ROOM_REGIMES: tuple[str, ...] = ("action_triggered_tv", "persistive_noise")
+NINE_ROOM_ENV_SEEDS: tuple[int, ...] = tuple(range(700, 715))
+NINE_ROOM_INIT_SEEDS: tuple[int, ...] = (9000, 10000)
+NINE_ROOM_UPDATES: int = 100
+GENERALIZATION_CONTRASTS: tuple[tuple[str, str], ...] = (
+    ("ensemble_disagreement", "no_curiosity"),
+    ("gehc", "no_curiosity"),
+    ("gehc", "ensemble_disagreement"),
+    ("gehc", "icm"),
+)
+
+
+def hpo_candidate_configs() -> list[dict[str, float]]:
+    """Deterministic shared HPO grid: config 0 = literature default, 1..7 log-uniform draws."""
+    import math
+    import random
+
+    rng = random.Random(HPO_SEARCH_SEED)
+    out: list[dict[str, float]] = [dict(HPO_DEFAULT)]
+    for _ in range(HPO_NUM_CONFIGS - 1):
+        cfg: dict[str, float] = {}
+        for key in ("lr", "ent_coef", "int_coef"):
+            lo, hi = HPO_BOUNDS[key]
+            cfg[key] = float(math.exp(rng.uniform(math.log(lo), math.log(hi))))
+        out.append(cfg)
+    return out
+
+
+def select_hpo_config(rows: list[dict[str, float]]) -> int:
+    """Fixed selection rule over per-config means: greedy success, then stochastic, then id."""
+    best = sorted(rows, key=lambda r: (-r["mean_greedy"], -r["mean_stoch"], int(r["config_id"])))
+    return int(best[0]["config_id"])

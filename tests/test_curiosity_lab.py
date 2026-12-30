@@ -644,3 +644,82 @@ def test_golden_archive_reproducibility() -> None:
     )["summary"]
     assert res["total_full_goals"] == 0
     assert math.isclose(res["tail_p_interact_given_tv"], 0.08050700861903293, abs_tol=1e-6)
+
+
+def test_nine_room_layout_geometry_and_contracts() -> None:
+    """v2.6: nine-room replication env is connected, solvable, has an optional TV zone,
+    keeps the 48-dim observation contract, and leaves the four-room default untouched."""
+    from collections import deque
+
+    env = CurioMazeGPU(EnvConfig(regime="action_triggered_tv", num_envs=8, layout="nine_room", seed=3), device=DEVICE)
+    assert env.GRID_SIZE == 16 and CurioMazeGPU.GRID_SIZE == 13, "instance must shadow, not mutate, class geometry"
+    walls = env.walls.cpu()
+
+    def bfs(src: tuple[int, int]) -> dict[tuple[int, int], int]:
+        dist = {src: 0}
+        q = deque([src])
+        while q:
+            r, c = q.popleft()
+            for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                v = (r + dr, c + dc)
+                if 0 <= v[0] < 16 and 0 <= v[1] < 16 and not bool(walls[v]) and v not in dist:
+                    dist[v] = dist[(r, c)] + 1
+                    q.append(v)
+        return dist
+
+    d_start = bfs(env.START_POS)
+    d_key = bfs(env.KEY_POS)
+    assert len(d_start) == env.navigable_count == 152, "all free cells must be reachable"
+    assert d_start[env.KEY_POS] + d_key[env.GOAL_POS] == 33
+    # TV zone must be optional: some shortest start->key path avoids it entirely
+    zone = {(r, c) for r in range(env.tv_pos[0] - 1, env.tv_pos[0] + 2) for c in range(env.tv_pos[1] - 1, env.tv_pos[1] + 2)}
+    assert env.START_POS not in zone
+    on_path = {z for z in zone if z in d_start and d_start[z] + d_key[z] == d_start[env.KEY_POS]}
+    assert on_path != {z for z in zone if z in d_start}
+    obs = env.reset()
+    assert obs.shape == (8, CurioMazeGPU.OBS_DIM)
+    rooms = env._room_id(torch.arange(16, device=DEVICE).repeat(16), torch.arange(16, device=DEVICE).repeat_interleave(16))
+    assert int(rooms.min()) >= 0 and int(rooms.max()) <= 3
+    probe = env.sample_offpolicy_diagnostic_batch(n_per_class=32, seed=11)
+    assert probe is not None and probe[0].shape == (64, CurioMazeGPU.OBS_DIM)
+    with pytest.raises(ValueError):
+        CurioMazeGPU(EnvConfig(layout="nine_room", randomize_layout=True), device=DEVICE)
+    s = run_experiment(
+        PPOConfig(method="icm", regime="persistive_noise", layout="nine_room", seed=1, num_updates=2,
+                  num_envs=16, rollout_steps=16, eval_episodes=4),
+        device=DEVICE,
+    )["summary"]
+    assert 0.0 <= s["eval_fixed_horizon_coverage"] <= 1.0
+
+
+def test_v2_6_preregistration_contracts() -> None:
+    """v2.6: shared HPO grid is deterministic, starts at the default, respects bounds; the
+    selection rule is fixed; seed blocks are disjoint from every earlier confirmatory block."""
+    from epistemic_curiosity import campaign as C
+    from epistemic_curiosity.runner import (
+        build_v2_6_hpo_tasks,
+        build_v2_6_nine_room_tasks,
+        build_v2_6_tuned_tasks,
+    )
+
+    g1, g2 = C.hpo_candidate_configs(), C.hpo_candidate_configs()
+    assert g1 == g2 and len(g1) == C.HPO_NUM_CONFIGS and g1[0] == C.HPO_DEFAULT
+    for cfg in g1[1:]:
+        for k, (lo, hi) in C.HPO_BOUNDS.items():
+            assert lo <= cfg[k] <= hi
+    rows = [
+        {"config_id": 0, "mean_greedy": 0.5, "mean_stoch": 0.4},
+        {"config_id": 3, "mean_greedy": 0.5, "mean_stoch": 0.6},
+        {"config_id": 1, "mean_greedy": 0.5, "mean_stoch": 0.6},
+    ]
+    assert C.select_hpo_config(rows) == 1
+    earlier = set(range(100, 115)) | set(range(200, 215)) | set(range(300, 315)) | set(range(10))
+    blocks = [set(C.HPO_TUNE_SEEDS), set(C.TUNED_ENV_SEEDS), set(C.NINE_ROOM_ENV_SEEDS)]
+    for b in blocks:
+        assert not (b & earlier)
+    assert not (blocks[0] & blocks[1]) and not (blocks[1] & blocks[2]) and not (blocks[0] & blocks[2])
+    assert len(build_v2_6_hpo_tasks()) == 96
+    sel = {m: {"hyperparameters": C.HPO_DEFAULT} for m in C.HPO_METHODS}
+    assert len(build_v2_6_tuned_tasks(sel)) == 120
+    nine = build_v2_6_nine_room_tasks()
+    assert len(nine) == 240 and all(t[1].layout == "nine_room" and t[1].num_updates == 100 for t in nine)

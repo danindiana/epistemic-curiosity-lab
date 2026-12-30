@@ -29,8 +29,11 @@ from epistemic_curiosity.campaign import (
     CONFIRMATORY_METHODS,
     CONFIRMATORY_REGIMES,
     GEHC_ABLATION_VARIANTS,
+    GENERALIZATION_CONTRASTS,
+    HPO_METHODS,
     MECHANISTIC_ARMS,
     MECHANISTIC_CONTRASTS,
+    NINE_ROOM_REGIMES,
     PRIMARY_METHODS,
     PRIMARY_REGIMES,
     REWARD_FREE_REGIMES,
@@ -726,6 +729,78 @@ def summarize_v2_all(results_dir: pathlib.Path) -> dict[str, Any]:
         if m25.exists():
             v25_summary["manifest"] = json.loads(m25.read_text())
 
+    # 8. Isolated v2.6 pre-registered generalization suite (HPO -> tuned N=30 -> nine-room N=30)
+    v26_recs = [r for r in _load_jsonl_pair(results_dir, "runs_v2_6_generalization") if r.get("ok")]
+    v26_summary: dict[str, Any] = {}
+    if v26_recs:
+
+        def _families(cells_runs: dict[str, list[dict[str, Any]]], label: str) -> dict[str, Any]:
+            cells = {m: _summarize_cell(v) for m, v in cells_runs.items() if v}
+            fisher: list[dict[str, Any]] = []
+            mw: list[dict[str, Any]] = []
+            for m1, m2 in GENERALIZATION_CONTRASTS:
+                if m1 not in cells or m2 not in cells:
+                    continue
+                fisher.append(
+                    _fisher_row(label, cells[m1]["solve_rate_greedy"], cells[m2]["solve_rate_greedy"], m1, m2)
+                )
+                v1 = [float(r["summary"]["tail_p_interact_given_tv"]) for r in cells_runs[m1]]
+                v2 = [float(r["summary"]["tail_p_interact_given_tv"]) for r in cells_runs[m2]]
+                _, p_mw = stats.mannwhitneyu(v1, v2, alternative="two-sided")
+                mw.append(
+                    {
+                        "regime": label,
+                        "method_a": m1,
+                        "method_b": m2,
+                        "mean_a": float(np.mean(v1)),
+                        "mean_b": float(np.mean(v2)),
+                        "p_raw": float(p_mw),
+                    }
+                )
+            _attach_adjusted(fisher)
+            _attach_adjusted(mw)
+            return {"cells": cells, "preregistered_fisher": fisher, "preregistered_mw_tv": mw}
+
+        hpo_grp: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        tuned_grp: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        nine_grp: dict[str, dict[str, list[dict[str, Any]]]] = defaultdict(lambda: defaultdict(list))
+        for rec in v26_recs:
+            parts = rec["tag"].split("|")
+            if parts[0] == "v26_hpo":
+                hpo_grp[f"{parts[1]}|{parts[2]}"].append(rec)
+            elif parts[0] == "v26_tuned":
+                tuned_grp[parts[1]].append(rec)
+            elif parts[0] == "v26_nine":
+                nine_grp[parts[1]][parts[2]].append(rec)
+        hpo_table = {
+            k: {
+                "n": len(v),
+                "mean_greedy": float(np.mean([r["summary"]["eval_greedy_success_rate"] for r in v])),
+                "mean_stoch": float(np.mean([r["summary"]["eval_stoch_success_rate"] for r in v])),
+                "lr": float(v[0]["config"]["lr"]),
+                "ent_coef": float(v[0]["config"]["ent_coef"]),
+                "int_coef": float(v[0]["config"]["int_coef"]),
+            }
+            for k, v in sorted(hpo_grp.items())
+        }
+        v26_summary = {"hpo_grid": hpo_table}
+        sel_path = results_dir / "hpo_selection_v2_6.json"
+        if sel_path.exists():
+            v26_summary["hpo_selection"] = json.loads(sel_path.read_text())
+        if tuned_grp:
+            v26_summary["tuned_four_room_atv"] = _families(
+                {m: tuned_grp[m] for m in HPO_METHODS}, "action_triggered_tv"
+            )
+        if nine_grp:
+            v26_summary["nine_room"] = {
+                reg: _families({m: nine_grp[reg][m] for m in HPO_METHODS}, reg)
+                for reg in NINE_ROOM_REGIMES
+                if reg in nine_grp
+            }
+        m26 = results_dir / "manifest_v2_6_generalization.json"
+        if m26.exists():
+            v26_summary["manifest"] = json.loads(m26.read_text())
+
     sym_raw = json.loads((results_dir / "symbolic_verification.json").read_text())
     gpu_raw = (
         json.loads((results_dir / "gpu_scaling.json").read_text())
@@ -755,6 +830,7 @@ def summarize_v2_all(results_dir: pathlib.Path) -> dict[str, Any]:
         "v2_3_confirmatory": v23_summary,
         "v2_4_mechanistic": v24_summary,
         "v2_5_rf_mechanistic": v25_summary,
+        "v2_6_generalization": v26_summary,
         "gpu_scaling": gpu_raw,
     }
     (results_dir / "aggregated_summary.json").write_text(json.dumps(out, indent=2))

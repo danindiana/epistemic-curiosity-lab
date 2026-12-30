@@ -36,10 +36,16 @@ from epistemic_curiosity.campaign import (
     CONFIRMATORY_REGIMES,
     GAMMA_SWEEP_VALUES,
     GEHC_ABLATION_VARIANTS,
+    HPO_METHODS,
+    HPO_TUNE_SEEDS,
     MECHANISTIC_ARMS,
     MECHANISTIC_ENV_SEEDS,
     MECHANISTIC_INIT_SEEDS,
     MECHANISTIC_REGIME,
+    NINE_ROOM_ENV_SEEDS,
+    NINE_ROOM_INIT_SEEDS,
+    NINE_ROOM_REGIMES,
+    NINE_ROOM_UPDATES,
     OSCILLATOR_PERIODS,
     PRIMARY_METHODS,
     PRIMARY_REGIMES,
@@ -48,6 +54,10 @@ from epistemic_curiosity.campaign import (
     RF_MECHANISTIC_ENV_SEEDS,
     RF_MECHANISTIC_INIT_SEEDS,
     RF_MECHANISTIC_REGIME,
+    TUNED_ENV_SEEDS,
+    TUNED_INIT_SEEDS,
+    hpo_candidate_configs,
+    select_hpo_config,
 )
 from epistemic_curiosity.ppo import PPOConfig, get_git_provenance, run_experiment
 from epistemic_curiosity.symbolic_verify import run_all_symbolic_checks
@@ -991,6 +1001,162 @@ def run_v2_5_rf_mechanistic(
         )
     )
     return {"total_trials": len(records), "archive": archive_info}
+
+
+def build_v2_6_hpo_tasks(num_updates: int = 55) -> list[tuple[str, PPOConfig]]:
+    """Stage A: equal-budget shared random-search grid (4 methods x 8 configs x 3 tuning seeds)."""
+    tasks: list[tuple[str, PPOConfig]] = []
+    for method in HPO_METHODS:
+        for cid, hp in enumerate(hpo_candidate_configs()):
+            for seed in HPO_TUNE_SEEDS:
+                tasks.append(
+                    (
+                        f"v26_hpo|{method}|c{cid}|s{seed}",
+                        PPOConfig(
+                            method=method,
+                            regime="action_triggered_tv",
+                            seed=seed,
+                            init_seed=seed + 50000,
+                            num_updates=num_updates,
+                            lr=hp["lr"],
+                            ent_coef=hp["ent_coef"],
+                            int_coef=hp["int_coef"],
+                        ),
+                    )
+                )
+    return tasks
+
+
+def select_v2_6_configs(hpo_records: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Apply the pre-registered selection rule to Stage-A records (no human choice)."""
+    grid = hpo_candidate_configs()
+    out: dict[str, dict[str, Any]] = {}
+    for method in HPO_METHODS:
+        rows = []
+        for cid in range(len(grid)):
+            runs = [
+                r for r in hpo_records
+                if r.get("ok") and r["tag"].startswith(f"v26_hpo|{method}|c{cid}|")
+            ]
+            if not runs:
+                continue
+            rows.append(
+                {
+                    "config_id": cid,
+                    "n": len(runs),
+                    "mean_greedy": float(np.mean([r["summary"]["eval_greedy_success_rate"] for r in runs])),
+                    "mean_stoch": float(np.mean([r["summary"]["eval_stoch_success_rate"] for r in runs])),
+                }
+            )
+        best = select_hpo_config(rows)
+        out[method] = {"selected_config_id": best, "hyperparameters": grid[best], "table": rows}
+    return out
+
+
+def build_v2_6_tuned_tasks(
+    selection: dict[str, dict[str, Any]], num_updates: int = 55
+) -> list[tuple[str, PPOConfig]]:
+    """Stage B: tuned N = 30 confirmatory on four-room ATV (fresh seeds 600..614 x 2 inits)."""
+    tasks: list[tuple[str, PPOConfig]] = []
+    for method in HPO_METHODS:
+        hp = selection[method]["hyperparameters"]
+        for init_offset in TUNED_INIT_SEEDS:
+            for env_seed in TUNED_ENV_SEEDS:
+                tasks.append(
+                    (
+                        f"v26_tuned|{method}|i{init_offset}|s{env_seed}",
+                        PPOConfig(
+                            method=method,
+                            regime="action_triggered_tv",
+                            seed=env_seed,
+                            init_seed=init_offset + env_seed,
+                            num_updates=num_updates,
+                            lr=hp["lr"],
+                            ent_coef=hp["ent_coef"],
+                            int_coef=hp["int_coef"],
+                        ),
+                    )
+                )
+    return tasks
+
+
+def build_v2_6_nine_room_tasks(num_updates: int = NINE_ROOM_UPDATES) -> list[tuple[str, PPOConfig]]:
+    """Stage C: nine-room replication with literature-default configs (2 regimes x 4 methods x 30)."""
+    tasks: list[tuple[str, PPOConfig]] = []
+    for regime in NINE_ROOM_REGIMES:
+        for method in HPO_METHODS:
+            for init_offset in NINE_ROOM_INIT_SEEDS:
+                for env_seed in NINE_ROOM_ENV_SEEDS:
+                    tasks.append(
+                        (
+                            f"v26_nine|{regime}|{method}|i{init_offset}|s{env_seed}",
+                            PPOConfig(
+                                method=method,
+                                regime=regime,  # type: ignore[arg-type]
+                                layout="nine_room",
+                                seed=env_seed,
+                                init_seed=init_offset + env_seed,
+                                num_updates=num_updates,
+                            ),
+                        )
+                    )
+    return tasks
+
+
+def run_v2_6_generalization(
+    results_dir: pathlib.Path,
+    device: str = "cuda:0",
+    workers: int = 6,
+    allow_dirty: bool = False,
+    stages: str = "ABC",
+) -> dict[str, Any]:
+    """Run the pre-registered v2.6 stages A (HPO) -> B (tuned N=30) -> C (nine-room N=30)."""
+    git_meta = get_git_provenance()
+    if git_meta["git_dirty"] and not allow_dirty:
+        raise RuntimeError(
+            "Refusing to launch v2.6 generalization suite from a dirty source tree. "
+            "Commit source changes first or pass --allow-dirty."
+        )
+    results_dir.mkdir(parents=True, exist_ok=True)
+    jsonl_path = results_dir / "runs_v2_6_generalization.jsonl"
+    selection: dict[str, dict[str, Any]] = {}
+    n_total = 0
+    if "A" in stages or "B" in stages:
+        hpo_recs = run_batch_jsonl(
+            build_v2_6_hpo_tasks(), jsonl_path=jsonl_path, device=device, workers=workers,
+            progress_label="v2_6_A_hpo",
+        )
+        selection = select_v2_6_configs(hpo_recs)
+        (results_dir / "hpo_selection_v2_6.json").write_text(json.dumps(selection, indent=2))
+        n_total = len(hpo_recs)
+    if "B" in stages:
+        recs_b = run_batch_jsonl(
+            build_v2_6_tuned_tasks(selection), jsonl_path=jsonl_path, device=device,
+            workers=workers, progress_label="v2_6_B_tuned",
+        )
+        n_total = len(recs_b)
+    if "C" in stages:
+        recs_c = run_batch_jsonl(
+            build_v2_6_nine_room_tasks(), jsonl_path=jsonl_path, device=device,
+            workers=workers, progress_label="v2_6_C_nine_room",
+        )
+        n_total = len(recs_c)
+    archive_info = compress_and_checksum_jsonl(jsonl_path)
+    (results_dir / "manifest_v2_6_generalization.json").write_text(
+        json.dumps(
+            {
+                "git": git_meta,
+                "device": device,
+                "workers": workers,
+                "stages": stages,
+                "total_trials": n_total,
+                "hpo_selection": {m: v["selected_config_id"] for m, v in selection.items()},
+                "archive": archive_info,
+            },
+            indent=2,
+        )
+    )
+    return {"total_trials": n_total, "selection": selection, "archive": archive_info}
 
 
 def compress_and_checksum_jsonl(jsonl_path: pathlib.Path) -> dict[str, Any]:
