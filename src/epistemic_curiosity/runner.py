@@ -30,6 +30,10 @@ import torch
 
 from epistemic_curiosity.campaign import (
     BETA_SWEEP_VALUES,
+    CONFIRMATORY_ENV_SEEDS,
+    CONFIRMATORY_INIT_SEEDS,
+    CONFIRMATORY_METHODS,
+    CONFIRMATORY_REGIMES,
     GAMMA_SWEEP_VALUES,
     GEHC_ABLATION_VARIANTS,
     OSCILLATOR_PERIODS,
@@ -55,6 +59,8 @@ COMPACT_HISTORY_KEYS: tuple[str, ...] = (
     "policy_entropy",
     "v_loss_ext",
     "v_loss_int",
+    "int_scaler_std",
+    "int_scaled_abs_mean",
     "gehc_beta",
     "gehc_kl_mean",
     "gehc_prog_mean",
@@ -733,6 +739,98 @@ def run_v2_2_supplement(
                 "device": device,
                 "workers": workers,
                 "seeds": seeds,
+                "num_updates": num_updates,
+                "total_trials": len(records),
+                "archive": archive_info,
+            },
+            indent=2,
+        )
+    )
+    return {"total_trials": len(records), "archive": archive_info}
+
+
+def build_v2_3_confirmatory_tasks(num_updates: int = 55) -> list[tuple[str, PPOConfig]]:
+    """Build the clean v2.3 confirmatory & true goal-free reward-free suite (580 trials):
+      1. True Goal-Free Reward-Free Training (ext_coef=0.0, goal_enabled=False during BOTH
+         training and eval, R4-4.1): all 11 methods x 2 trap regimes x 10 seeds = 220 trials.
+      2. Pre-Registered Multi-Init Fresh-Seed Confirmatory Block (R5-2.1, R5-2.2, R5-5.4):
+         6 methods x 2 trap regimes x 15 fresh env seeds (100..114) x 2 independent init_seed
+         streams (1000, 2000) = N = 30 trials per cell (360 trials).
+    """
+    tasks: list[tuple[str, PPOConfig]] = []
+
+    # 1. Truly reward-free AND reset-free training across all 11 methods (220 trials)
+    all_rf_methods = (*PRIMARY_METHODS, "noveld_learned_hash")
+    for regime in REWARD_FREE_REGIMES:
+        for method in all_rf_methods:
+            for s in range(10):
+                tasks.append(
+                    (
+                        f"v23_rf_goalfree|{regime}|{method}|s{s}",
+                        PPOConfig(
+                            method=method,
+                            regime=regime,
+                            seed=s,
+                            num_updates=num_updates,
+                            ext_coef=0.0,
+                            int_coef=1.0,
+                            goal_enabled=False,
+                        ),
+                    )
+                )
+
+    # 2. Pre-registered fresh-seed multi-init confirmatory block (N = 30 / cell, 360 trials)
+    for regime in CONFIRMATORY_REGIMES:
+        for method in CONFIRMATORY_METHODS:
+            for init_s in CONFIRMATORY_INIT_SEEDS:
+                for env_s in CONFIRMATORY_ENV_SEEDS:
+                    tasks.append(
+                        (
+                            f"v23_confirm|{regime}|{method}|i{init_s}|s{env_s}",
+                            PPOConfig(
+                                method=method,
+                                regime=regime,
+                                seed=env_s,
+                                init_seed=init_s + env_s,
+                                num_updates=num_updates,
+                            ),
+                        )
+                    )
+
+    return tasks
+
+
+def run_v2_3_confirmatory(
+    results_dir: pathlib.Path,
+    device: str = "cuda:0",
+    workers: int = 6,
+    num_updates: int = 55,
+    allow_dirty: bool = False,
+) -> dict[str, Any]:
+    """Run the clean single-GPU v2.3 confirmatory suite into runs_v2_3_confirmatory.jsonl.gz."""
+    git_meta = get_git_provenance()
+    if git_meta["git_dirty"] and not allow_dirty:
+        raise RuntimeError(
+            "Refusing to launch v2.3 confirmatory suite from a dirty source tree. "
+            "Commit source changes first or pass --allow-dirty."
+        )
+    results_dir.mkdir(parents=True, exist_ok=True)
+    tasks = build_v2_3_confirmatory_tasks(num_updates=num_updates)
+    jsonl_path = results_dir / "runs_v2_3_confirmatory.jsonl"
+    records = run_batch_jsonl(
+        tasks,
+        jsonl_path=jsonl_path,
+        device=device,
+        workers=workers,
+        progress_label="v2_3_confirmatory",
+    )
+    archive_info = compress_and_checksum_jsonl(jsonl_path)
+    (results_dir / "manifest_v2_3_confirmatory.json").write_text(
+        json.dumps(
+            {
+                "git": git_meta,
+                "device": device,
+                "workers": workers,
                 "num_updates": num_updates,
                 "total_trials": len(records),
                 "archive": archive_info,

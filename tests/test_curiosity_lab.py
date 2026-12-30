@@ -29,7 +29,13 @@ from epistemic_curiosity.mechanisms import (
     build_curiosity_module,
     fisher_rao_geodesic_distance,
 )
-from epistemic_curiosity.ppo import PPOConfig, _binary_auroc, _compute_gae, run_experiment
+from epistemic_curiosity.ppo import (
+    DualHeadActorCritic,
+    PPOConfig,
+    _binary_auroc,
+    _compute_gae,
+    run_experiment,
+)
 from epistemic_curiosity.symbolic_verify import run_all_symbolic_checks
 
 DEVICE = "cuda:0" if torch.cuda.is_available() else "cpu"
@@ -457,12 +463,55 @@ def test_cpu_thread_pinning_and_separate_int_critic() -> None:
     )
     torch.set_num_threads(1)
     s1 = run_experiment(cfg, device=DEVICE)["summary"]
+    assert torch.get_num_threads() == 1, "run_experiment must restore caller thread count (R4-7.1)"
     torch.set_num_threads(4)
     s2 = run_experiment(cfg, device=DEVICE)["summary"]
+    assert torch.get_num_threads() == 4, "run_experiment must restore caller thread count (R4-7.1)"
     assert s1["cpu_threads"] == 2 and s2["cpu_threads"] == 2
     assert s1["total_full_goals"] == s2["total_full_goals"]
     assert s1["epistemic_auroc_mean"] == s2["epistemic_auroc_mean"]
     assert "tail_v_loss_int" in s1 and "tail_v_loss_ext" in s1 and "eval_pre_goal_coverage" in s1
+    assert "tail_int_scaler_std" in s1 and "tail_int_scaled_abs_mean" in s1
+
+
+def test_separate_critic_init_invariance_and_init_seed_split() -> None:
+    """R5-1.2 & R5-2.2: toggling separate_int_critic MUST leave trunk/actor/critic_ext/critic_int
+    initial weights AND global RNG state bit-identical, while init_seed cleanly varies init.
+    """
+    torch.manual_seed(1234)
+    m_sh = DualHeadActorCritic(48, 5, hidden_dim=64, separate_int_critic=False)
+    rng_after_sh = torch.rand(4)
+
+    torch.manual_seed(1234)
+    m_sp = DualHeadActorCritic(48, 5, hidden_dim=64, separate_int_critic=True, trunk_int_seed=99991)
+    rng_after_sp = torch.rand(4)
+
+    assert torch.equal(rng_after_sh, rng_after_sp), "separate_int_critic must not shift global RNG!"
+    for (n1, p1), (n2, p2) in zip(m_sh.trunk.named_parameters(), m_sp.trunk.named_parameters()):
+        assert n1 == n2 and torch.equal(p1, p2)
+    assert torch.equal(m_sh.actor.weight, m_sp.actor.weight)
+    assert torch.equal(m_sh.critic_ext.weight, m_sp.critic_ext.weight)
+    assert torch.equal(m_sh.critic_int.weight, m_sp.critic_int.weight)
+
+    # Verify goal_enabled=False training produces 0 training full goals and stamps init_seed (R4-4.1, R5-2.2)
+    s_rf = run_experiment(
+        PPOConfig(
+            method="oracle_count",
+            regime="persistive_noise",
+            seed=5,
+            init_seed=1005,
+            num_envs=32,
+            rollout_steps=16,
+            num_updates=2,
+            minibatch_size=128,
+            ext_coef=0.0,
+            goal_enabled=False,
+            obs_rms_warmup_steps=1,
+            eval_episodes=8,
+        ),
+        device=DEVICE,
+    )["summary"]
+    assert s_rf["total_full_goals"] == 0 and s_rf["init_seed"] == 1005
 
     # Verify separate_int_critic=True & shuffled_gehc_geo run cleanly
     s_sep = run_experiment(

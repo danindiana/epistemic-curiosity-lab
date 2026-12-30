@@ -24,6 +24,10 @@ import numpy as np
 from scipy import stats
 
 from epistemic_curiosity.campaign import (
+    CONFIRMATORY_CONTRASTS,
+    CONFIRMATORY_INIT_SEEDS,
+    CONFIRMATORY_METHODS,
+    CONFIRMATORY_REGIMES,
     GEHC_ABLATION_VARIANTS,
     PRIMARY_METHODS,
     PRIMARY_REGIMES,
@@ -408,6 +412,82 @@ def summarize_v2_all(results_dir: pathlib.Path) -> dict[str, Any]:
     supp_summary = _load_supp("runs_v2_1_supplement", "manifest_v2_1_supplement.json")
     supp_v22_summary = _load_supp("runs_v2_2_supplement", "manifest_v2_2_supplement.json")
 
+    # 5. Isolated v2.3 confirmatory block (true goal-free RF + pre-registered N=30 multi-init)
+    v23_recs = [r for r in _load_jsonl_pair(results_dir, "runs_v2_3_confirmatory") if r.get("ok")]
+    v23_summary: dict[str, Any] = {}
+    if v23_recs:
+        rf23_grp: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+        conf_grp: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+        conf_by_init: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
+        for rec in v23_recs:
+            parts = rec["tag"].split("|")
+            if parts[0] == "v23_rf_goalfree":
+                rf23_grp[(parts[1], parts[2])].append(rec)
+            elif parts[0] == "v23_confirm":
+                # v23_confirm|{regime}|{method}|i{init_s}|s{env_s}
+                conf_grp[(parts[1], parts[2])].append(rec)
+                conf_by_init[(parts[1], parts[2], parts[3])].append(rec)
+
+        rf23_table: dict[str, dict[str, Any]] = {}
+        all_rf_m = (*PRIMARY_METHODS, "noveld_learned_hash")
+        for reg in REWARD_FREE_REGIMES:
+            rf23_table[reg] = {m: _summarize_cell(rf23_grp[(reg, m)]) for m in all_rf_m if rf23_grp[(reg, m)]}
+
+        conf_table: dict[str, dict[str, Any]] = {}
+        for reg in CONFIRMATORY_REGIMES:
+            conf_table[reg] = {}
+            for m in CONFIRMATORY_METHODS:
+                if not conf_grp[(reg, m)]:
+                    continue
+                cell = _summarize_cell(conf_grp[(reg, m)])
+                cell["by_init_stream"] = {
+                    f"i{init_s}": _summarize_cell(conf_by_init[(reg, m, f"i{init_s}")])["solve_rate_greedy"]
+                    for init_s in CONFIRMATORY_INIT_SEEDS
+                    if conf_by_init[(reg, m, f"i{init_s}")]
+                }
+                conf_table[reg][m] = cell
+
+        # Pre-registered 10-contrast Fisher & Mann-Whitney families (Holm + BH-FDR)
+        conf_fisher: list[dict[str, Any]] = []
+        conf_mw_tv: list[dict[str, Any]] = []
+        for reg in CONFIRMATORY_REGIMES:
+            for m1, m2 in CONFIRMATORY_CONTRASTS:
+                if m1 in conf_table.get(reg, {}) and m2 in conf_table.get(reg, {}):
+                    conf_fisher.append(
+                        _fisher_row(
+                            reg,
+                            conf_table[reg][m1]["solve_rate_greedy"],
+                            conf_table[reg][m2]["solve_rate_greedy"],
+                            m1,
+                            m2,
+                        )
+                    )
+                    v1 = [float(r["summary"]["tail_p_interact_given_tv"]) for r in conf_grp[(reg, m1)]]
+                    v2 = [float(r["summary"]["tail_p_interact_given_tv"]) for r in conf_grp[(reg, m2)]]
+                    _, p_mw = stats.mannwhitneyu(v1, v2, alternative="two-sided")
+                    conf_mw_tv.append(
+                        {
+                            "regime": reg,
+                            "method_a": m1,
+                            "method_b": m2,
+                            "mean_a": float(np.mean(v1)),
+                            "mean_b": float(np.mean(v2)),
+                            "p_raw": float(p_mw),
+                        }
+                    )
+        _attach_adjusted(conf_fisher)
+        _attach_adjusted(conf_mw_tv)
+
+        v23_summary = {
+            "reward_free_true_goalfree": rf23_table,
+            "confirmatory_n30": conf_table,
+            "preregistered_fisher": conf_fisher,
+            "preregistered_mw_tv": conf_mw_tv,
+        }
+        m23 = results_dir / "manifest_v2_3_confirmatory.json"
+        if m23.exists():
+            v23_summary["manifest"] = json.loads(m23.read_text())
+
     sym_raw = json.loads((results_dir / "symbolic_verification.json").read_text())
     gpu_raw = (
         json.loads((results_dir / "gpu_scaling.json").read_text())
@@ -434,6 +514,7 @@ def summarize_v2_all(results_dir: pathlib.Path) -> dict[str, Any]:
         "probe_fisher_tests": probe_fisher,
         "v2_1_supplement": supp_summary,
         "v2_2_supplement": supp_v22_summary,
+        "v2_3_confirmatory": v23_summary,
         "gpu_scaling": gpu_raw,
     }
     (results_dir / "aggregated_summary.json").write_text(json.dumps(out, indent=2))

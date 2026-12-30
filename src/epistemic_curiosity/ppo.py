@@ -76,6 +76,8 @@ class PPOConfig:
     method: str = "gehc"
     regime: RegimeName = "clean_sparse"
     seed: int = 0
+    init_seed: int | None = None  # independent weight-init RNG seed (R5-2.2); None -> uses seed stream
+    goal_enabled: bool = True  # False for truly reward-free & reset-free training (R4-4.1)
     num_envs: int = 128
     rollout_steps: int = 64
     num_updates: int = 60  # 128 * 64 * 60 = 491,520 env steps per trial
@@ -106,7 +108,13 @@ class PPOConfig:
 
 
 class DualHeadActorCritic(nn.Module):
-    """Actor-critic with optional decoupled intrinsic value trunk (R3-5.2)."""
+    """Actor-critic with optional decoupled intrinsic value trunk (R3-5.2, R5-1.2).
+
+    Architecture-invariant initialization (R5-1.2): shared trunk, actor, critic_ext, and
+    critic_int are ALWAYS constructed and orthogonally initialized FIRST, and trunk_int (if
+    enabled) is constructed and initialized AFTERWARDS inside an isolated forked RNG context
+    so toggling separate_int_critic NEVER shifts actor/shared-trunk initial weights!
+    """
 
     def __init__(
         self,
@@ -114,6 +122,7 @@ class DualHeadActorCritic(nn.Module):
         num_actions: int,
         hidden_dim: int = 128,
         separate_int_critic: bool = False,
+        trunk_int_seed: int = 99991,
     ) -> None:
         super().__init__()
         self.separate_int_critic = separate_int_critic
@@ -124,18 +133,6 @@ class DualHeadActorCritic(nn.Module):
             nn.Linear(hidden_dim, hidden_dim),
             nn.LayerNorm(hidden_dim),
             nn.Tanh(),
-        )
-        self.trunk_int = (
-            nn.Sequential(
-                nn.Linear(obs_dim, hidden_dim),
-                nn.LayerNorm(hidden_dim),
-                nn.Tanh(),
-                nn.Linear(hidden_dim, hidden_dim),
-                nn.LayerNorm(hidden_dim),
-                nn.Tanh(),
-            )
-            if separate_int_critic
-            else None
         )
         self.actor = nn.Linear(hidden_dim, num_actions)
         self.critic_ext = nn.Linear(hidden_dim, 1)
@@ -148,6 +145,24 @@ class DualHeadActorCritic(nn.Module):
         nn.init.orthogonal_(self.actor.weight, gain=0.01)
         nn.init.orthogonal_(self.critic_ext.weight, gain=1.0)
         nn.init.orthogonal_(self.critic_int.weight, gain=1.0)
+
+        if separate_int_critic:
+            with torch.random.fork_rng(devices=[]):
+                torch.manual_seed(trunk_int_seed)
+                self.trunk_int: nn.Module | None = nn.Sequential(
+                    nn.Linear(obs_dim, hidden_dim),
+                    nn.LayerNorm(hidden_dim),
+                    nn.Tanh(),
+                    nn.Linear(hidden_dim, hidden_dim),
+                    nn.LayerNorm(hidden_dim),
+                    nn.Tanh(),
+                )
+                for m in self.trunk_int.modules():
+                    if isinstance(m, nn.Linear):
+                        nn.init.orthogonal_(m.weight, gain=np.sqrt(2.0))
+                        nn.init.zeros_(m.bias)
+        else:
+            self.trunk_int = None
 
     def forward(self, obs: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         h = self.trunk(obs)
@@ -173,10 +188,12 @@ class RunningReturnScaler:
         self.mean = torch.tensor(0.0, device=device)
         self.var = torch.tensor(1.0, device=device)
         self.count = torch.tensor(1e-4, device=device)
+        self.last_std: float = 1.0
 
     @torch.no_grad()
     def scale(self, r_int: torch.Tensor) -> torch.Tensor:
         if r_int.abs().max() < 1e-12:
+            self.last_std = 0.0
             return r_int
         T = r_int.shape[0]
         rets = []
@@ -199,7 +216,9 @@ class RunningReturnScaler:
         self.mean = new_mean
         self.var = torch.clamp(m2 / tot, min=1e-6)
         self.count = tot
-        return r_int / torch.sqrt(self.var + 1e-6)
+        denom = torch.sqrt(self.var + 1e-6)
+        self.last_std = float(denom.item())
+        return r_int / denom
 
 
 def _compute_gae(
@@ -378,9 +397,20 @@ def evaluate_policy_heldout(
 
 
 def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
-    """Run a single GPU-accelerated PPO + Curiosity training & held-out evaluation trial."""
-    # Explicit CPU thread pinning guarantees identical trajectories across workers & standalone calls (R3-1.1)
+    """Run a single GPU-accelerated PPO + Curiosity training & held-out evaluation trial.
+
+    Saves and restores the caller's CPU thread count (R4-7.1) while pinning cpu_threads
+    internally for exact cross-host reproducibility (R3-1.1).
+    """
+    prev_threads = torch.get_num_threads()
     torch.set_num_threads(cfg.cpu_threads)
+    try:
+        return _run_experiment_inner(cfg, device)
+    finally:
+        torch.set_num_threads(prev_threads)
+
+
+def _run_experiment_inner(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
     dev = torch.device(device)
     if dev.type == "cuda":
         torch.cuda.set_device(dev)
@@ -401,6 +431,7 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
             oscillator_period=cfg.oscillator_period,
             randomize_layout=cfg.randomize_layout,
             layout_seed=layout_seed,
+            goal_enabled=cfg.goal_enabled,
             seed=cfg.seed + 1000,
         ),
         device=dev,
@@ -411,9 +442,32 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
         num_actions=env.NUM_ACTIONS,
         hidden_dim=cfg.hidden_dim,
     )
-    curiosity = build_curiosity_module(
-        cfg.method, cfg=mech_cfg, **(cfg.mech_overrides or {})
-    ).to(dev)
+    eff_init_seed = cfg.init_seed if cfg.init_seed is not None else cfg.seed
+    if cfg.init_seed is not None:
+        # Independent weight-initialization stream decoupled from env/rollout seed (R5-2.2)
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(cfg.init_seed)
+            curiosity = build_curiosity_module(
+                cfg.method, cfg=mech_cfg, **(cfg.mech_overrides or {})
+            ).to(dev)
+            agent = DualHeadActorCritic(
+                env.OBS_DIM,
+                env.NUM_ACTIONS,
+                hidden_dim=cfg.hidden_dim,
+                separate_int_critic=cfg.separate_int_critic,
+                trunk_int_seed=cfg.init_seed + 99991,
+            ).to(dev)
+    else:
+        curiosity = build_curiosity_module(
+            cfg.method, cfg=mech_cfg, **(cfg.mech_overrides or {})
+        ).to(dev)
+        agent = DualHeadActorCritic(
+            env.OBS_DIM,
+            env.NUM_ACTIONS,
+            hidden_dim=cfg.hidden_dim,
+            separate_int_critic=cfg.separate_int_critic,
+            trunk_int_seed=cfg.seed + 99991,
+        ).to(dev)
     trainable_params = int(sum(p.numel() for p in curiosity.parameters() if p.requires_grad))
 
     # Random-policy obs_rms warmup prior to Rollout 1 (§2.8) on the SAME layout (R2-1.1)
@@ -429,6 +483,7 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
                 oscillator_period=cfg.oscillator_period,
                 randomize_layout=cfg.randomize_layout,
                 layout_seed=layout_seed,
+                goal_enabled=cfg.goal_enabled,
                 seed=cfg.seed + 2000,
             ),
             device=dev,
@@ -442,12 +497,6 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
         warm_env.assert_no_wall_violations()
         curiosity.warmup_obs_rms(torch.cat(warm_chunks, dim=0))
 
-    agent = DualHeadActorCritic(
-        env.OBS_DIM,
-        env.NUM_ACTIONS,
-        hidden_dim=cfg.hidden_dim,
-        separate_int_critic=cfg.separate_int_critic,
-    ).to(dev)
     optimizer = torch.optim.Adam(agent.parameters(), lr=cfg.lr, eps=1e-5)
     int_scaler = RunningReturnScaler(cfg.num_envs, cfg.gamma_int, dev)
 
@@ -662,6 +711,8 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
             "v_loss_ext": last_v_ext,
             "v_loss_int": last_v_int,
             "pg_loss": last_pg,
+            "int_scaler_std": int_scaler.last_std,
+            "int_scaled_abs_mean": float(scaled_int_rew.abs().mean().item()),
         }
         rec.update(int_diag)
         rec.update(curiosity_update_metrics)
@@ -713,8 +764,11 @@ def run_experiment(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, Any]:
         "tail_tv_signed_int_share": float(np.mean([h["tv_signed_int_share"] for h in tail])),
         "tail_v_loss_ext": float(np.mean([h["v_loss_ext"] for h in tail])),
         "tail_v_loss_int": float(np.mean([h["v_loss_int"] for h in tail])),
+        "tail_int_scaler_std": float(np.mean([h["int_scaler_std"] for h in tail])),
+        "tail_int_scaled_abs_mean": float(np.mean([h["int_scaled_abs_mean"] for h in tail])),
         "epistemic_auroc_mean": float(np.mean(valid_aurocs)) if valid_aurocs else None,
         "trainable_params": trainable_params,
+        "init_seed": int(eff_init_seed),
         "cpu_threads": int(torch.get_num_threads()),
         "elapsed_s": float(elapsed_s),
         "steps_per_sec": float(total_steps / max(elapsed_s, 1e-6)),
