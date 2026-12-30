@@ -1,0 +1,19 @@
+{
+  "git": {
+    "git_sha": "f65ea5bcbfcfb868d565ff7169313d5acec4af66",
+    "git_dirty": false,
+    "git_diff_hash": "clean"
+  },
+  "device": "cuda:0",
+  "workers": 6,
+  "num_updates": 55,
+  "total_trials": 580,
+  "archive": {
+    "raw_file": "runs_v2_3_confirmatory.jsonl",
+    "gz_file": "runs_v2_3_confirmatory.jsonl.gz",
+    "raw_bytes": 19326459,
+    "gz_bytes": 3856333,
+    "sha256_raw": "eee95ddbaf4d58ac72bd3dff5f60258e690959b1735ff78937a0963629af08a1",
+    "sha256_gz": "3ed4a746139c5fc097386c0ad7399f0e4511819de2ba2a0c4bd160ea8eb061aa"
+  }
+}

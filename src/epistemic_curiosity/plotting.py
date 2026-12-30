@@ -192,61 +192,103 @@ def plot_pgis_taxonomy(out_dir: pathlib.Path) -> None:
 
 
 def plot_solve_rate_and_rewardfree(agg: dict[str, Any], out_dir: pathlib.Path) -> None:
-    """Diagram 3: Greedy Solve Rate (Wilson 95% CI) + Pure Reward-Free Exploration (IQM ± 95% CI)."""
+    """Diagram 3: Pre-Registered N=30 Confirmatory Solve Rates (or v2 Main) + True Goal-Free Reward-Free."""
     _apply_style()
-    fig, axes = plt.subplots(1, 2, figsize=(16.5, 6.8), dpi=200)
+    fig, axes = plt.subplots(1, 2, figsize=(16.8, 6.8), dpi=200)
 
-    # Panel A: Greedy Solve Rate with Wilson 95% CI across 4 primary regimes
+    v23 = agg.get("v2_3_confirmatory", {})
+    has_v23_conf = bool(v23.get("confirmatory_n30"))
+    has_v23_rf = bool(v23.get("reward_free_true_goalfree"))
+
+    # Panel A: Pre-registered N=30 fresh-seed multi-init confirmatory solve rates (if present)
     ax = axes[0]
-    methods = list(PRIMARY_METHODS)
-    x = np.arange(len(methods))
-    w = 0.20
-    reg_cols = ["#38BDF8", "#F43F5E", "#A855F7", "#F59E0B"]
-    for k, reg in enumerate(PRIMARY_REGIMES):
-        rates, lo_e, hi_e = [], [], []
-        for m in methods:
-            sr = agg["main_matrix"][reg][m]["solve_rate_greedy"]
-            rates.append(sr["rate"] * 100.0)
-            lo_e.append(max(0.0, (sr["rate"] - sr["ci_lo"]) * 100.0))
-            hi_e.append(max(0.0, (sr["ci_hi"] - sr["rate"]) * 100.0))
-        ax.bar(
-            x + (k - 1.5) * w,
-            rates,
-            width=w,
-            yerr=[lo_e, hi_e],
-            capsize=2.5,
-            label=REGIME_TITLES[reg],
-            color=reg_cols[k],
-            alpha=0.92,
-        )
-    ax.set_xticks(x)
-    ax.set_xticklabels([METHOD_META[m][0] for m in methods], rotation=32, ha="right", fontsize=8.5)
-    ax.set_ylim(0, 122)
-    ax.set_ylabel("Held-Out Greedy Solve Rate (% ± Wilson 95% CI) ↑")
-    ax.set_title("(a) Sparse-Reward Greedy Solve Rate (10 Seeds, Single GPU cuda:0)")
-    ax.legend(fontsize=8.2, loc="upper left", ncol=2)
-    ax.grid(True, axis="y")
+    if has_v23_conf:
+        conf_methods = list(v23["confirmatory_n30"]["action_triggered_tv"].keys())
+        conf_regs = ("action_triggered_tv", "persistive_noise")
+        x = np.arange(len(conf_methods))
+        w = 0.34
+        reg_cols = ["#F43F5E", "#A855F7"]
+        for k, reg in enumerate(conf_regs):
+            rates, lo_e, hi_e = [], [], []
+            for m in conf_methods:
+                sr = v23["confirmatory_n30"][reg][m]["solve_rate_greedy"]
+                rates.append(sr["rate"] * 100.0)
+                lo_e.append(max(0.0, (sr["rate"] - sr["ci_lo"]) * 100.0))
+                hi_e.append(max(0.0, (sr["ci_hi"] - sr["rate"]) * 100.0))
+            bars = ax.bar(
+                x + (k - 0.5) * w,
+                rates,
+                width=w,
+                yerr=[lo_e, hi_e],
+                capsize=3,
+                label=REGIME_TITLES[reg],
+                color=reg_cols[k],
+                alpha=0.92,
+            )
+            for b_rect, r_val in zip(bars, rates):
+                ax.text(
+                    b_rect.get_x() + b_rect.get_width() / 2.0,
+                    min(114.0, r_val + hi_e[list(bars).index(b_rect)] + 2.5),
+                    f"{r_val:.0f}%",
+                    ha="center",
+                    fontsize=7.8,
+                    fontweight="bold",
+                    color="#E2E8F0",
+                )
+        ax.set_xticks(x)
+        ax.set_xticklabels([METHOD_META[m][0] for m in conf_methods], rotation=26, ha="right", fontsize=8.8)
+        ax.set_ylim(0, 122)
+        ax.set_ylabel("Held-Out Greedy Solve Rate (% ± Wilson 95% CI) ↑")
+        ax.set_title("(a) Pre-Registered Confirmatory Solve Rate (N=30: 15 Fresh Seeds × 2 Inits)")
+        ax.legend(fontsize=8.5, loc="upper left")
+        ax.grid(True, axis="y")
+    else:
+        methods = list(PRIMARY_METHODS)
+        x = np.arange(len(methods))
+        w = 0.20
+        reg_cols = ["#38BDF8", "#F43F5E", "#A855F7", "#F59E0B"]
+        for k, reg in enumerate(PRIMARY_REGIMES):
+            rates, lo_e, hi_e = [], [], []
+            for m in methods:
+                sr = agg["main_matrix"][reg][m]["solve_rate_greedy"]
+                rates.append(sr["rate"] * 100.0)
+                lo_e.append(max(0.0, (sr["rate"] - sr["ci_lo"]) * 100.0))
+                hi_e.append(max(0.0, (sr["ci_hi"] - sr["rate"]) * 100.0))
+            ax.bar(
+                x + (k - 1.5) * w,
+                rates,
+                width=w,
+                yerr=[lo_e, hi_e],
+                capsize=2.5,
+                label=REGIME_TITLES[reg],
+                color=reg_cols[k],
+                alpha=0.92,
+            )
+        ax.set_xticks(x)
+        ax.set_xticklabels([METHOD_META[m][0] for m in methods], rotation=32, ha="right", fontsize=8.5)
+        ax.set_ylim(0, 122)
+        ax.set_ylabel("Held-Out Greedy Solve Rate (% ± Wilson 95% CI) ↑")
+        ax.set_title("(a) Sparse-Reward Greedy Solve Rate (10 Seeds, Single GPU cuda:0)")
+        ax.legend(fontsize=8.2, loc="upper left", ncol=2)
+        ax.grid(True, axis="y")
 
-    # Panel B: Pure Goal-Free Reward-Free Exploration (v2.2, ext_coef=0.0, goal_enabled=False, 11 methods)
+    # Panel B: True Goal-Free Reward-Free Exploration (v2.3, goal_enabled=False in TRAIN & EVAL!)
     ax2 = axes[1]
     supp22 = agg.get("v2_2_supplement", {}).get("cells", {})
-    rf_methods = (
-        [*PRIMARY_METHODS, "noveld_learned_hash"]
-        if "v22_rewardfree|action_triggered_tv|noveld_learned_hash" in supp22
-        else list(PRIMARY_METHODS)
-    )
+    rf_methods = [*PRIMARY_METHODS, "noveld_learned_hash"] if (has_v23_rf or "v22_rewardfree|action_triggered_tv|noveld_learned_hash" in supp22) else list(PRIMARY_METHODS)
     x2 = np.arange(len(rf_methods))
     w2 = 0.34
     rf_cols = ["#F43F5E", "#06B6D4"]
-    use_v22_rf = all(f"v22_rewardfree|{r}|{m}" in supp22 for r in REWARD_FREE_REGIMES for m in rf_methods)
+    use_v22_rf = (not has_v23_rf) and all(f"v22_rewardfree|{r}|{m}" in supp22 for r in REWARD_FREE_REGIMES for m in rf_methods)
     for k, reg in enumerate(REWARD_FREE_REGIMES):
         iqms, lo_e, hi_e = [], [], []
         for m in rf_methods:
-            fh = (
-                supp22[f"v22_rewardfree|{reg}|{m}"]["eval_fixed_horizon_coverage"]
-                if use_v22_rf
-                else agg["reward_free"][reg][m]["eval_fixed_horizon_coverage"]
-            )
+            if has_v23_rf:
+                fh = v23["reward_free_true_goalfree"][reg][m]["eval_fixed_horizon_coverage"]
+            elif use_v22_rf:
+                fh = supp22[f"v22_rewardfree|{reg}|{m}"]["eval_fixed_horizon_coverage"]
+            else:
+                fh = agg["reward_free"][reg][m]["eval_fixed_horizon_coverage"]
             iqms.append(fh["iqm"] * 100.0)
             lo_e.append(max(0.0, (fh["iqm"] - fh["ci_lo"]) * 100.0))
             hi_e.append(max(0.0, (fh["ci_hi"] - fh["iqm"]) * 100.0))
@@ -262,18 +304,18 @@ def plot_solve_rate_and_rewardfree(agg: dict[str, Any], out_dir: pathlib.Path) -
         )
     ax2.set_xticks(x2)
     ax2.set_xticklabels([METHOD_META[m][0] for m in rf_methods], rotation=32, ha="right", fontsize=8.3)
-    ax2.set_ylim(0, 56 if use_v22_rf else 72)
+    ax2.set_ylim(0, 88 if has_v23_rf else 56)
     ax2.set_ylabel("Goal-Free 200-Step Spatial Coverage IQM (% ± 95% CI) ↑")
     ax2.set_title(
-        "(b) Goal-Free Reward-Free Exploration (v2.2, ext_coef=0, goal_enabled=False)"
-        if use_v22_rf
-        else "(b) Pure Reward-Free Exploration (ext_coef=0.0, Zero Exploitation Confound)"
+        "(b) True Reset-Free Reward-Free Exploration (v2.3: goal_enabled=False in Train & Eval)"
+        if has_v23_rf
+        else "(b) Goal-Free Reward-Free Exploration (v2.2, ext_coef=0, goal_enabled=False)"
     )
-    ax2.legend(fontsize=8.5, loc="upper right")
+    ax2.legend(fontsize=8.5, loc="upper left")
     ax2.grid(True, axis="y")
 
     fig.suptitle(
-        "Primary Solve Rates (Wilson 95% CI) & Uncontaminated Reward-Free Exploration (10 Seeds, RTX 4080 SUPER)",
+        "Pre-Registered N=30 Confirmatory Solve Rates & True Reset-Free Reward-Free Exploration (RTX 4080 SUPER)",
         fontsize=13.5,
         fontweight="bold",
         y=0.98,
