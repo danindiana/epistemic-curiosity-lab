@@ -14,6 +14,7 @@ results/runs.jsonl
 results/runs_v2_1_supplement.jsonl
 results/runs_v2_2_supplement.jsonl
 results/runs_v2_3_confirmatory.jsonl
+results/runs_v2_4_mechanistic.jsonl
 results/main_matrix.json
 results/gehc_ablations.json
 results/adversarial_probes.json

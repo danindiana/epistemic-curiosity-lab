@@ -29,6 +29,8 @@ from epistemic_curiosity.campaign import (
     CONFIRMATORY_METHODS,
     CONFIRMATORY_REGIMES,
     GEHC_ABLATION_VARIANTS,
+    MECHANISTIC_ARMS,
+    MECHANISTIC_CONTRASTS,
     PRIMARY_METHODS,
     PRIMARY_REGIMES,
     REWARD_FREE_REGIMES,
@@ -208,9 +210,21 @@ def _summarize_cell(runs: list[dict[str, Any]]) -> dict[str, Any]:
         "tail_tv_dwell_rate": iqm_bootstrap(
             [float(r["summary"]["tail_tv_dwell_rate"]) for r in runs]
         ),
+        "tail_tv_trigger_rate": iqm_bootstrap(
+            [float(r["summary"].get("tail_tv_trigger_rate", 0.0)) for r in runs]
+        ),
         "tail_tv_int_share": iqm_bootstrap(
             [float(r["summary"]["tail_tv_int_share"]) for r in runs]
         ),
+        "unsolved_goal_split": {
+            "unsolved_total": sum(1 for r in runs if not r["summary"].get("solved_greedy")),
+            "never_reached_goal": sum(
+                1 for r in runs if not r["summary"].get("solved_greedy") and int(r["summary"]["total_full_goals"]) == 0
+            ),
+            "reached_not_learned": sum(
+                1 for r in runs if not r["summary"].get("solved_greedy") and int(r["summary"]["total_full_goals"]) > 0
+            ),
+        },
         "steps_to_first_solve": iqm_bootstrap(
             [float(r["summary"]["steps_to_first_solve"]) for r in runs]
         ),
@@ -488,6 +502,70 @@ def summarize_v2_all(results_dir: pathlib.Path) -> dict[str, Any]:
         if m23.exists():
             v23_summary["manifest"] = json.loads(m23.read_text())
 
+    # 6. Isolated v2.4 pre-registered N=30 mechanistic ATV test (R7-2.1)
+    v24_recs = [r for r in _load_jsonl_pair(results_dir, "runs_v2_4_mechanistic") if r.get("ok")]
+    v24_summary: dict[str, Any] = {}
+    if v24_recs:
+        m_grp: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for rec in v24_recs:
+            parts = rec["tag"].split("|")
+            if parts[0] == "v24_mech":
+                m_grp[parts[1]].append(rec)
+        arm_cells = {arm: _summarize_cell(m_grp[arm]) for arm in MECHANISTIC_ARMS if m_grp[arm]}
+        for arm, cell in arm_cells.items():
+            tv_r = [float(r["summary"]["tail_tv_trig_raw_int_mean"]) for r in m_grp[arm] if "tail_tv_trig_raw_int_mean" in r["summary"]]
+            ntv_r = [float(r["summary"]["tail_nontv_raw_int_mean"]) for r in m_grp[arm] if "tail_nontv_raw_int_mean" in r["summary"]]
+            if tv_r:
+                cell["tail_tv_trig_raw_int_mean"] = iqm_bootstrap(tv_r)
+            if ntv_r:
+                cell["tail_nontv_raw_int_mean"] = iqm_bootstrap(ntv_r)
+
+        mw_primary: list[dict[str, Any]] = []
+        mw_trigger: list[dict[str, Any]] = []
+        mw_dwell: list[dict[str, Any]] = []
+        fisher_solve: list[dict[str, Any]] = []
+        for a1, a2 in MECHANISTIC_CONTRASTS:
+            if a1 in m_grp and a2 in m_grp:
+                for metric_key, bucket in (
+                    ("tail_p_interact_given_tv", mw_primary),
+                    ("tail_tv_trigger_rate", mw_trigger),
+                    ("tail_tv_dwell_rate", mw_dwell),
+                ):
+                    v1 = [float(r["summary"][metric_key]) for r in m_grp[a1]]
+                    v2 = [float(r["summary"][metric_key]) for r in m_grp[a2]]
+                    _, p_mw = stats.mannwhitneyu(v1, v2, alternative="two-sided")
+                    bucket.append(
+                        {
+                            "arm_a": a1,
+                            "arm_b": a2,
+                            "mean_a": float(np.mean(v1)),
+                            "mean_b": float(np.mean(v2)),
+                            "p_raw": float(p_mw),
+                        }
+                    )
+                fisher_solve.append(
+                    _fisher_row(
+                        "action_triggered_tv",
+                        arm_cells[a1]["solve_rate_greedy"],
+                        arm_cells[a2]["solve_rate_greedy"],
+                        a1,
+                        a2,
+                    )
+                )
+        for bucket in (mw_primary, mw_trigger, mw_dwell, fisher_solve):
+            _attach_adjusted(bucket)
+
+        v24_summary = {
+            "arms": arm_cells,
+            "preregistered_mw_p_interact": mw_primary,
+            "secondary_mw_trigger": mw_trigger,
+            "secondary_mw_dwell": mw_dwell,
+            "secondary_fisher_solve": fisher_solve,
+        }
+        m24 = results_dir / "manifest_v2_4_mechanistic.json"
+        if m24.exists():
+            v24_summary["manifest"] = json.loads(m24.read_text())
+
     sym_raw = json.loads((results_dir / "symbolic_verification.json").read_text())
     gpu_raw = (
         json.loads((results_dir / "gpu_scaling.json").read_text())
@@ -515,6 +593,7 @@ def summarize_v2_all(results_dir: pathlib.Path) -> dict[str, Any]:
         "v2_1_supplement": supp_summary,
         "v2_2_supplement": supp_v22_summary,
         "v2_3_confirmatory": v23_summary,
+        "v2_4_mechanistic": v24_summary,
         "gpu_scaling": gpu_raw,
     }
     (results_dir / "aggregated_summary.json").write_text(json.dumps(out, indent=2))

@@ -475,25 +475,32 @@ def test_cpu_thread_pinning_and_separate_int_critic() -> None:
 
 
 def test_separate_critic_init_invariance_and_init_seed_split() -> None:
-    """R5-1.2 & R5-2.2: toggling separate_int_critic MUST leave trunk/actor/critic_ext/critic_int
-    initial weights AND global RNG state bit-identical, while init_seed cleanly varies init.
+    """R5-1.2, R5-2.2, R6-1.1, R6-1.2: toggling separate_int_critic MUST leave trunk/actor/
+    critic_ext/critic_int initial weights AND BOTH CPU and CUDA RNG streams bit-identical!
     """
     torch.manual_seed(1234)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(1234)
     m_sh = DualHeadActorCritic(48, 5, hidden_dim=64, separate_int_critic=False)
-    rng_after_sh = torch.rand(4)
+    cpu_after_sh = torch.rand(4)
+    cuda_after_sh = torch.rand(4, device=DEVICE)
 
     torch.manual_seed(1234)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(1234)
     m_sp = DualHeadActorCritic(48, 5, hidden_dim=64, separate_int_critic=True, trunk_int_seed=99991)
-    rng_after_sp = torch.rand(4)
+    cpu_after_sp = torch.rand(4)
+    cuda_after_sp = torch.rand(4, device=DEVICE)
 
-    assert torch.equal(rng_after_sh, rng_after_sp), "separate_int_critic must not shift global RNG!"
+    assert torch.equal(cpu_after_sh, cpu_after_sp), "separate_int_critic shifted CPU RNG!"
+    assert torch.equal(cuda_after_sh, cuda_after_sp), "separate_int_critic shifted CUDA RNG (R6-1.2)!"
     for (n1, p1), (n2, p2) in zip(m_sh.trunk.named_parameters(), m_sp.trunk.named_parameters()):
         assert n1 == n2 and torch.equal(p1, p2)
     assert torch.equal(m_sh.actor.weight, m_sp.actor.weight)
     assert torch.equal(m_sh.critic_ext.weight, m_sp.critic_ext.weight)
     assert torch.equal(m_sh.critic_int.weight, m_sp.critic_int.weight)
 
-    # Verify goal_enabled=False training produces 0 training full goals and stamps init_seed (R4-4.1, R5-2.2)
+    # Verify goal_enabled=False training produces 0 training full goals, stamps init_seed & TV raw split
     s_rf = run_experiment(
         PPOConfig(
             method="oracle_count",
@@ -512,6 +519,7 @@ def test_separate_critic_init_invariance_and_init_seed_split() -> None:
         device=DEVICE,
     )["summary"]
     assert s_rf["total_full_goals"] == 0 and s_rf["init_seed"] == 1005
+    assert "tail_tv_trig_raw_int_mean" in s_rf and "tail_nontv_raw_int_mean" in s_rf
 
     # Verify separate_int_critic=True & shuffled_gehc_geo run cleanly
     s_sep = run_experiment(

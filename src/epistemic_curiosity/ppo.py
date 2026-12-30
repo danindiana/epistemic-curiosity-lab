@@ -147,7 +147,8 @@ class DualHeadActorCritic(nn.Module):
         nn.init.orthogonal_(self.critic_int.weight, gain=1.0)
 
         if separate_int_critic:
-            with torch.random.fork_rng(devices=[]):
+            fork_devs = [torch.cuda.current_device()] if torch.cuda.is_available() else []
+            with torch.random.fork_rng(devices=fork_devs):
                 torch.manual_seed(trunk_int_seed)
                 self.trunk_int: nn.Module | None = nn.Sequential(
                     nn.Linear(obs_dim, hidden_dim),
@@ -444,8 +445,9 @@ def _run_experiment_inner(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, A
     )
     eff_init_seed = cfg.init_seed if cfg.init_seed is not None else cfg.seed
     if cfg.init_seed is not None:
-        # Independent weight-initialization stream decoupled from env/rollout seed (R5-2.2)
-        with torch.random.fork_rng(devices=[]):
+        # Independent weight-initialization stream decoupled from BOTH CPU & CUDA sampling RNG (R6-1.1)
+        fork_devs = [dev.index if dev.index is not None else torch.cuda.current_device()] if dev.type == "cuda" else []
+        with torch.random.fork_rng(devices=fork_devs):
             torch.manual_seed(cfg.init_seed)
             curiosity = build_curiosity_module(
                 cfg.method, cfg=mech_cfg, **(cfg.mech_overrides or {})
@@ -605,8 +607,14 @@ def _run_experiment_inner(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, A
         abs_int = raw_int_flat.abs()
         tot_abs_int = float(abs_int.sum().item())
         tv_int_share = float(abs_int[in_tv_mask].sum().item() / max(tot_abs_int, 1e-12))
-        # Signed share on actual tv_triggered transitions (R2-14.6)
+        # Signed share & per-class raw intrinsic reward split on tv_triggered transitions (R2-14.6, R7-5.3)
         tv_signed_int_share = float(raw_int_flat[tv_mask].sum().item() / max(tot_abs_int, 1e-12))
+        tv_trig_raw_int_mean = (
+            float(raw_int_flat[tv_mask].mean().item()) if n_tv_trig > 0 else 0.0
+        )
+        nontv_raw_int_mean = (
+            float(raw_int_flat[~tv_mask].mean().item()) if n_tv_trig < raw_int_flat.numel() else 0.0
+        )
 
         auroc_val = None
         if offpolicy_probe is not None and (update_idx % 5 == 0 or update_idx == cfg.num_updates):
@@ -705,6 +713,8 @@ def _run_experiment_inner(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, A
             "p_interact_given_tv": p_interact_given_tv,
             "tv_int_share": tv_int_share,
             "tv_signed_int_share": tv_signed_int_share,
+            "tv_trig_raw_int_mean": tv_trig_raw_int_mean,
+            "nontv_raw_int_mean": nontv_raw_int_mean,
             "total_full_goals": float(total_full_goals),
             "epistemic_auroc": float(auroc_val) if auroc_val is not None else -1.0,
             "policy_entropy": last_ent,
@@ -762,6 +772,8 @@ def _run_experiment_inner(cfg: PPOConfig, device: str = "cuda:0") -> dict[str, A
         "tail_p_interact_given_tv": float(np.mean([h["p_interact_given_tv"] for h in tail])),
         "tail_tv_int_share": float(np.mean([h["tv_int_share"] for h in tail])),
         "tail_tv_signed_int_share": float(np.mean([h["tv_signed_int_share"] for h in tail])),
+        "tail_tv_trig_raw_int_mean": float(np.mean([h["tv_trig_raw_int_mean"] for h in tail])),
+        "tail_nontv_raw_int_mean": float(np.mean([h["nontv_raw_int_mean"] for h in tail])),
         "tail_v_loss_ext": float(np.mean([h["v_loss_ext"] for h in tail])),
         "tail_v_loss_int": float(np.mean([h["v_loss_int"] for h in tail])),
         "tail_int_scaler_std": float(np.mean([h["int_scaler_std"] for h in tail])),

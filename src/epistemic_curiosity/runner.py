@@ -36,6 +36,10 @@ from epistemic_curiosity.campaign import (
     CONFIRMATORY_REGIMES,
     GAMMA_SWEEP_VALUES,
     GEHC_ABLATION_VARIANTS,
+    MECHANISTIC_ARMS,
+    MECHANISTIC_ENV_SEEDS,
+    MECHANISTIC_INIT_SEEDS,
+    MECHANISTIC_REGIME,
     OSCILLATOR_PERIODS,
     PRIMARY_METHODS,
     PRIMARY_REGIMES,
@@ -54,6 +58,8 @@ COMPACT_HISTORY_KEYS: tuple[str, ...] = (
     "p_interact_given_tv",
     "tv_int_share",
     "tv_signed_int_share",
+    "tv_trig_raw_int_mean",
+    "nontv_raw_int_mean",
     "total_full_goals",
     "epistemic_auroc",
     "policy_entropy",
@@ -826,6 +832,72 @@ def run_v2_3_confirmatory(
     )
     archive_info = compress_and_checksum_jsonl(jsonl_path)
     (results_dir / "manifest_v2_3_confirmatory.json").write_text(
+        json.dumps(
+            {
+                "git": git_meta,
+                "device": device,
+                "workers": workers,
+                "num_updates": num_updates,
+                "total_trials": len(records),
+                "archive": archive_info,
+            },
+            indent=2,
+        )
+    )
+    return {"total_trials": len(records), "archive": archive_info}
+
+
+def build_v2_4_mechanistic_tasks(num_updates: int = 55) -> list[tuple[str, PPOConfig]]:
+    """Build the pre-registered v2.4 same-commit N=30 mechanistic ATV test (R7-2.1, 90 trials):
+    3 arms (gehc_full, gehc_geodesic_only, shuffled_gehc_geo) x 15 fresh env seeds (200..214)
+    x 2 CUDA-RNG-isolated init_seeds (3000, 4000) = N = 30 trials per arm.
+    """
+    tasks: list[tuple[str, PPOConfig]] = []
+    for arm_name, (method_name, overrides) in MECHANISTIC_ARMS.items():
+        for init_s in MECHANISTIC_INIT_SEEDS:
+            for env_s in MECHANISTIC_ENV_SEEDS:
+                tasks.append(
+                    (
+                        f"v24_mech|{arm_name}|i{init_s}|s{env_s}",
+                        PPOConfig(
+                            method=method_name,
+                            regime=MECHANISTIC_REGIME,
+                            seed=env_s,
+                            init_seed=init_s + env_s,
+                            num_updates=num_updates,
+                            mech_overrides=dict(overrides) if overrides else None,
+                        ),
+                    )
+                )
+    return tasks
+
+
+def run_v2_4_mechanistic(
+    results_dir: pathlib.Path,
+    device: str = "cuda:0",
+    workers: int = 6,
+    num_updates: int = 55,
+    allow_dirty: bool = False,
+) -> dict[str, Any]:
+    """Run the pre-registered v2.4 mechanistic ATV test into runs_v2_4_mechanistic.jsonl.gz."""
+    git_meta = get_git_provenance()
+    if git_meta["git_dirty"] and not allow_dirty:
+        raise RuntimeError(
+            "Refusing to launch v2.4 mechanistic suite from a dirty source tree. "
+            "Commit source changes first or pass --allow-dirty."
+        )
+    results_dir.mkdir(parents=True, exist_ok=True)
+    tasks = build_v2_4_mechanistic_tasks(num_updates=num_updates)
+    jsonl_path = results_dir / "runs_v2_4_mechanistic.jsonl"
+    records = run_batch_jsonl(
+        tasks,
+        jsonl_path=jsonl_path,
+        device=device,
+        workers=workers,
+        progress_label="v2_4_mechanistic",
+    )
+    archive_info = compress_and_checksum_jsonl(jsonl_path)
+    (results_dir / "manifest_v2_4_mechanistic.json").write_text(
         json.dumps(
             {
                 "git": git_meta,

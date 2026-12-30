@@ -77,3 +77,29 @@ CONFIRMATORY_CONTRASTS: tuple[tuple[str, str], ...] = (
     ("gehc", "icm"),
     ("ensemble_disagreement", "no_curiosity"),
 )
+
+# ==============================================================================
+# PRE-REGISTERED v2.4 MECHANISTIC ATV CONFIRMATORY SPECIFICATION (R7-2.1)
+# Committed BEFORE running data:
+#   - Same-commit N = 30/arm (15 fresh env seeds 200..214 x 2 CUDA-isolated init
+#     seeds 3000, 4000) on action_triggered_tv across 3 arms (90 trials):
+#       1. gehc_full           (dual signed gamma-LP + exact Fisher-Rao + gate)
+#       2. gehc_geodesic_only  (gehc_progress_mode='none', exact Fisher-Rao + gate)
+#       3. shuffled_gehc_geo   (distribution-matched permuted Fisher-Rao + gate)
+#   - Primary pre-registered endpoint: tail_p_interact_given_tv (Mann-Whitney U,
+#     3 pairwise contrasts with Holm-Bonferroni & BH-FDR).
+#   - Secondary endpoints: tail_tv_trigger_rate, tail_tv_dwell_rate, solve_rate_greedy.
+# ==============================================================================
+MECHANISTIC_REGIME = "action_triggered_tv"
+MECHANISTIC_ARMS: dict[str, tuple[str, dict[str, object]]] = {
+    "gehc_full": ("gehc", {}),
+    "gehc_geodesic_only": ("gehc", {"gehc_progress_mode": "none"}),
+    "shuffled_gehc_geo": ("shuffled_gehc_geo", {}),
+}
+MECHANISTIC_ENV_SEEDS: tuple[int, ...] = tuple(range(200, 215))
+MECHANISTIC_INIT_SEEDS: tuple[int, ...] = (3000, 4000)
+MECHANISTIC_CONTRASTS: tuple[tuple[str, str], ...] = (
+    ("gehc_geodesic_only", "shuffled_gehc_geo"),
+    ("gehc_full", "shuffled_gehc_geo"),
+    ("gehc_full", "gehc_geodesic_only"),
+)

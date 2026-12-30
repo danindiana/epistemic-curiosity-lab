@@ -890,24 +890,26 @@ def fisher_rao_geodesic_distance(p: torch.Tensor, q: torch.Tensor, eps: float = 
 
 
 class GEHCModule(BaseCuriosityModule):
-    """Geodesic-Empowerment Hindsight-Progress Curiosity (GEHC) — Novel PGIS-Composed Mechanism.
+    """Geodesic-Empowerment Hindsight-Progress Curiosity (GEHC) — Empirical Composition Hypothesis.
 
-    Composes four PGIS-verified scientific primitives with explicit ablation switches:
-      1. Adaptive-Capacity Causal Hindsight Bottleneck (Curiosity in Hindsight, paper:0bf040eca1):
-         Dual-Lagrange beta_t targets KL rate C_target to absorb aleatoric/persistive noise
-         without suffering hindsight shortcut collapse on complex learnable dynamics.
-      2. Dual-Timescale gamma-Progress Shadow (mech_learning_progress_gamma, symbolically_verified):
-         Fast (gamma=0.96) & slow (gamma=0.995) EMA shadows compute pre-update progress
-         r_prog = max(min(L_fast - L_new, L_slow - L_new), 0), guaranteeing zero asymptotic
-         reward on stationary noise while damping periodic re-learning loops.
-      3. Bounded Fisher-Rao Geodesic Belief Surprise (mech_geodesic_belief_surprise,
-         symbolically_verified):
-         d_FR(b_old, b_new) / pi in [0, 1] over discrete latent belief prototypes — bounded
-         metric immune to KL simplex-boundary explosion.
-      4. Variational Empowerment Competence Gate (mech_variational_empowerment,
-         symbolically_verified):
-         Softly modulates curiosity by normalized Barber-Agakov controllability sigma(E_phi(s_t))
-         to prioritize causally controllable frontiers over passive distractors.
+    Composes four intrinsic-motivation primitives with explicit ablation switches:
+      1. Adaptive-Capacity Hindsight Bottleneck (beta-VAE proxy to Jarrett et al., 2023):
+         Dual-Lagrange beta_t targets per-dim KL rate C_target while 25% prior-zero dropout
+         keeps z = 0 in-distribution so progress/shift can be scored without white-noise
+         autoencoding drift.
+      2. Dual-Timescale Signed gamma-Progress Shadow (Kim et al., 2020):
+         Fast (gamma=0.96) & slow (gamma=0.995) EMA world shadows compute pre-update signed
+         progress r_prog = min(L_fast - L_new, L_slow - L_new) in R (unclamped by default,
+         clamp_lp_nonnegative=False; review R7-5.1). Under finite-step SGD on stationary noise,
+         the signed term yields slightly negative/near-zero reward on TV transitions.
+      3. Exact Bounded Fisher-Rao Geodesic Prototype Shift:
+         d_FR(b_old, b_new) / pi in [0, 1] via 4*arcsin(0.5*||sqrt(p)-sqrt(q)||_2) == 2*acos(BC)
+         over fixed orthogonal prototypes of prior-denoised (z=0) world predictions.
+      4. Variational Empowerment Gate (Mohamed & Rezende, 2015):
+         Modulates reward by g_t = 0.35 + 0.65 * sigma(E_phi(s_t)) using current-policy
+         1-step Barber-Agakov MI. Note (review R7-5.2): on action-triggered TVs the distractor
+         is action-coupled (controllable by construction), so g_t ranges narrowly (~0.81-0.90)
+         and does NOT screen out controllable TVs.
     """
 
     name = "gehc"
