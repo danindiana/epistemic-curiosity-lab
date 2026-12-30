@@ -1,20 +1,22 @@
 # Experimental Results Archive (`results/`)
 
-Complete raw single-device experimental artifacts for **Epistemic Curiosity Lab (v2 – v2.3)** — **1,985 total trials** executed exclusively on `cuda:0` (NVIDIA GeForce RTX 4080 SUPER, Ada Lovelace `sm_89`, **0 worker errors**).
+Complete raw single-device experimental artifacts for **Epistemic Curiosity Lab (v2 – v2.4)** — **2,075 total trials** executed exclusively on `cuda:0` (NVIDIA GeForce RTX 4080 SUPER, Ada Lovelace `sm_89`, **0 worker errors**).
 
 ## Archives & SHA-256 Integrity Checksums
 
 | File | Size | Trials | Commit SHA | Per-Trial `git_dirty` | `cpu_threads` | SHA-256 |
 | :--- | ---: | ---: | :---: | :---: | :---: | :--- |
-| `runs_v2_3_confirmatory.jsonl.gz` | 3.86 MB | **580** | `f65ea5b` | **`false` (580/580)** | **`2` (pinned)** | `3ed4a746139c5fc097386c0ad7399f0e4511819de2ba2a0c4bd160ea8eb061aa` |
-| `runs_v2_2_supplement.jsonl.gz` | 2.39 MB | 315 | `2e2c832` | **`false` (315/315)** | **`2` (pinned)** | `e954be26caca40ab560b1073423f6d5b578f2cb392cb2eebb4f26bf7b8ee93c5` |
-| `runs_v2_1_supplement.jsonl.gz` | 815 KB | 160 | `db2e8f1` | **`false` (160/160)** | 2 (worker) | `e8bc70dd29778a95fd50951ffdb48fdd570123b84beed283deb2805503291219` |
+| `runs_v2_4_mechanistic.jsonl.gz` | 986 KB | **90** | `b66e336` | **`false` (90/90)** | **`2` (pinned)** | `c32acd4e7d71619f72610d3e8a841a387222659f4d7c00fff341dc5350f59ae2` |
+| `runs_v2_3_confirmatory.jsonl.gz` | 3.7 MB | **580** | `f65ea5b` | **`false` (580/580)** | **`2` (pinned)** | `3ed4a746139c5fc097386c0ad7399f0e4511819de2ba2a0c4bd160ea8eb061aa` |
+| `runs_v2_2_supplement.jsonl.gz` | 2.3 MB | 315 | `2e2c832` | **`false` (315/315)** | **`2` (pinned)** | `e954be26caca40ab560b1073423f6d5b578f2cb392cb2eebb4f26bf7b8ee93c5` |
+| `runs_v2_1_supplement.jsonl.gz` | 796 KB | 160 | `db2e8f1` | **`false` (160/160)** | 2 (worker) | `e8bc70dd29778a95fd50951ffdb48fdd570123b84beed283deb2805503291219` |
 | `runs.jsonl.gz` | 3.6 MB | 930 | `4c1c4b1` | `true` (output write) | 2 (worker) | `9290cdc0057a1bdd91974f097019f90e017f4103b10d8e5fd5b1145f7ee10e0b` |
-| `manifest_v2_3_confirmatory.json` | 540 B | — | `f65ea5b` | `false` | — | Pre-registered v2.3 confirmatory & reset-free RF manifest |
-| `manifest_v2_2_supplement.json` | 572 B | — | `2e2c832` | `false` | — | v2.2 supplement manifest |
-| `manifest_v2_1_supplement.json` | 571 B | — | `db2e8f1` | `false` | — | v2.1 supplement manifest |
+| `manifest_v2_4_mechanistic.json` | 548 B | — | `b66e336` | `false` | — | In-repo pre-registered v2.4 mechanistic ATV manifest |
+| `manifest_v2_3_confirmatory.json` | 552 B | — | `f65ea5b` | `false` | — | In-repo pre-registered v2.3 confirmatory & reset-free RF manifest |
+| `manifest_v2_2_supplement.json` | 563 B | — | `2e2c832` | `false` | — | v2.2 supplement manifest |
+| `manifest_v2_1_supplement.json` | 561 B | — | `db2e8f1` | `false` | — | v2.1 supplement manifest |
 | `manifest.json` | 531 B | — | `4c1c4b1` | `false` at start | — | v2 base exploratory manifest |
-| `aggregated_summary.json` | ~1.0 MB | 1,985 | — | — | — | Full Wilson CIs, IQMs, KM medians, pre-registered $N=30$ confirmatory tests, & exploratory summaries |
+| `aggregated_summary.json` | 814 KB | 2,075 | — | — | — | Full Wilson CIs, IQMs, KM medians, v2.3 confirmatory, v2.4 mechanistic, & exploratory summaries |
 | `diagnostics/init_and_scaler_diag.json` | ~5 KB | 30 | `f65ea5b` | `false` | `2` | Architecture-invariant critic & `constant_bonus` scaler-$\sigma$ diagnostic |
 | `diagnostics/empowerment_diag.json` | ~2 KB | 5 | `2e2c832` | `false` | `2` | 5-seed `variational_empowerment` diagnostic |
 | `diagnostics/cuda1_repro.json` | ~1 KB | 55 | `2e2c832` | `false` | `2` | Exact `B=32` 25-trial check on `cuda:0` & `cuda:1` |
@@ -25,5 +27,5 @@ Complete raw single-device experimental artifacts for **Epistemic Curiosity Lab 
 
 ```bash
 sha256sum results/runs*.jsonl.gz
-.venv/bin/python experiments/generate_diagrams.py
+CUDA_VISIBLE_DEVICES=0 .venv/bin/python experiments/generate_diagrams.py
 ```
