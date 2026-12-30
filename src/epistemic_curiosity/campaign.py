@@ -103,3 +103,25 @@ MECHANISTIC_CONTRASTS: tuple[tuple[str, str], ...] = (
     ("gehc_full", "shuffled_gehc_geo"),
     ("gehc_full", "gehc_geodesic_only"),
 )
+
+# ==============================================================================
+# PRE-REGISTERED v2.5 REWARD-FREE MECHANISTIC ATV SPECIFICATION (R8-2.2, R8-3.2, R7-4.2)
+# Committed BEFORE running data:
+#   - Eliminates the sparse-reward solve-status confound completely by setting
+#     ext_coef=0.0 and goal_enabled=False during BOTH training and evaluation!
+#   - Same-commit Common-Random-Numbers (CRN) design: 30 matched (init_seed, env_seed)
+#     pairs across 15 brand-new env seeds (300..314) x 2 weight-only CUDA-isolated
+#     init_seed offsets (5000, 6000) across the 3 GEHC arms (90 trials total).
+#     At each matched (init, env), all 3 arms share bit-identical initial weights and
+#     identical env/policy CUDA sampling stream, differing ONLY in intrinsic reward.
+#   - PRIMARY PRE-REGISTERED ENDPOINT & TEST: tail_p_interact_given_tv tested via
+#     two-sided PAIRED Wilcoxon signed-rank test across the 30 matched (init, env)
+#     pairs, Holm-Bonferroni & BH-FDR corrected across the 3 contrasts.
+#   - Secondary endpoints: paired Wilcoxon on tail_tv_trigger_rate, tail_tv_dwell_rate,
+#     eval_fixed_horizon_coverage, plus unbiased trigger-weighted TV vs non-TV raw r_int.
+# ==============================================================================
+RF_MECHANISTIC_REGIME = "action_triggered_tv"
+RF_MECHANISTIC_ARMS: dict[str, tuple[str, dict[str, object]]] = MECHANISTIC_ARMS
+RF_MECHANISTIC_ENV_SEEDS: tuple[int, ...] = tuple(range(300, 315))
+RF_MECHANISTIC_INIT_SEEDS: tuple[int, ...] = (5000, 6000)
+RF_MECHANISTIC_CONTRASTS: tuple[tuple[str, str], ...] = MECHANISTIC_CONTRASTS

@@ -521,7 +521,9 @@ def test_separate_critic_init_invariance_and_init_seed_split() -> None:
     assert s_rf["total_full_goals"] == 0 and s_rf["init_seed"] == 1005
     assert "tail_tv_trig_raw_int_mean" in s_rf and "tail_nontv_raw_int_mean" in s_rf
 
-    # Verify separate_int_critic=True & shuffled_gehc_geo run cleanly
+    # Verify separate_int_critic=True & shuffled_gehc_geo run cleanly with explicit device
+    m_dev = DualHeadActorCritic(48, 5, hidden_dim=64, separate_int_critic=True, device=DEVICE)
+    assert m_dev.trunk_int is not None
     s_sep = run_experiment(
         PPOConfig(
             method="shuffled_gehc_geo",
@@ -538,3 +540,107 @@ def test_separate_critic_init_invariance_and_init_seed_split() -> None:
         device=DEVICE,
     )["summary"]
     assert math.isfinite(s_sep["tail_v_loss_int"]) and math.isfinite(s_sep["eval_fixed_horizon_coverage"])
+
+
+def test_run_experiment_init_seed_cuda_fork_and_unbiased_tv_telemetry() -> None:
+    """R8-5.1 & R8-1.1:
+    1. Equal env seed + different init_seed MUST yield different initial actor weights while
+       leaving the rollout CUDA RNG stream entering Rollout 1 bit-identical.
+    2. Updates with 0 TV triggers MUST log tv_trig_raw_int_mean=None (never 0.0!) and tv_trig_count=0.
+    """
+    captured: list[tuple[torch.Tensor, torch.Tensor]] = []
+    orig_get_action = DualHeadActorCritic.get_action_and_values
+
+    def _spy(self: DualHeadActorCritic, obs: torch.Tensor, action: torch.Tensor | None = None):
+        if len(captured) < 2 and action is None and not getattr(self, "_r8_captured", False):
+            # Capture only on the very first rollout step of each run
+            self._r8_captured = True  # type: ignore[attr-defined]
+            rng_state = (
+                torch.cuda.get_rng_state(obs.device)
+                if obs.device.type == "cuda"
+                else torch.get_rng_state()
+            )
+            captured.append((self.actor.weight.detach().cpu().clone(), rng_state.cpu().clone()))
+        return orig_get_action(self, obs, action)
+
+    DualHeadActorCritic.get_action_and_values = _spy  # type: ignore[method-assign]
+    try:
+        res_a = run_experiment(
+            PPOConfig(
+                method="gehc",
+                regime="clean_sparse",
+                seed=200,
+                init_seed=3200,
+                num_envs=32,
+                rollout_steps=16,
+                num_updates=1,
+                minibatch_size=128,
+                obs_rms_warmup_steps=1,
+                eval_episodes=0,
+            ),
+            device=DEVICE,
+        )
+        res_b = run_experiment(
+            PPOConfig(
+                method="gehc",
+                regime="clean_sparse",
+                seed=200,
+                init_seed=4200,
+                num_envs=32,
+                rollout_steps=16,
+                num_updates=1,
+                minibatch_size=128,
+                obs_rms_warmup_steps=1,
+                eval_episodes=0,
+            ),
+            device=DEVICE,
+        )
+    finally:
+        DualHeadActorCritic.get_action_and_values = orig_get_action  # type: ignore[method-assign]
+
+    assert len(captured) == 2
+    assert not torch.equal(captured[0][0], captured[1][0]), "Different init_seed must change actor weights!"
+    assert torch.equal(captured[0][1], captured[1][1]), "init_seed leaked into rollout RNG stream (R8-5.1)!"
+
+    # On step 1 from spawn (1, 1), agent cannot both enter the TV zone and press INTERACT ->
+    # 0 TV triggers; tv_trig_raw_int_mean MUST be None (never 0.0!) and tv_trig_count == 0.0 (R8-1.1).
+    res_zero = run_experiment(
+        PPOConfig(
+            method="gehc",
+            regime="action_triggered_tv",
+            seed=200,
+            init_seed=3200,
+            num_envs=8,
+            rollout_steps=1,
+            num_updates=1,
+            minibatch_size=8,
+            obs_rms_warmup_steps=1,
+            eval_episodes=0,
+        ),
+        device=DEVICE,
+    )
+    h0 = res_zero["history"][0]
+    assert h0["tv_trig_count"] == 0.0
+    assert h0["tv_trig_raw_int_mean"] is None
+    assert res_zero["summary"]["tail_tv_trig_raw_int_mean"] is None
+    assert res_a["history"][0]["tv_trig_count"] > 0.0
+    assert res_a["history"][0]["tv_trig_raw_int_mean"] is not None
+    assert res_b["summary"]["tail_nontv_raw_int_mean"] is not None
+
+
+def test_golden_archive_reproducibility() -> None:
+    """R8-4.2: Verify bit-exact golden-trial reproducibility of the archived v2 baseline at HEAD."""
+    if not torch.cuda.is_available():
+        pytest.skip("Golden archive check targets cuda:0 RTX 4080 SUPER")
+    res = run_experiment(
+        PPOConfig(
+            method="no_curiosity",
+            regime="action_triggered_tv",
+            seed=0,
+            num_updates=55,
+            eval_episodes=64,
+        ),
+        device=DEVICE,
+    )["summary"]
+    assert res["total_full_goals"] == 0
+    assert math.isclose(res["tail_p_interact_given_tv"], 0.08050700861903293, abs_tol=1e-6)

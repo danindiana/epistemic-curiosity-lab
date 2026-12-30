@@ -44,6 +44,10 @@ from epistemic_curiosity.campaign import (
     PRIMARY_METHODS,
     PRIMARY_REGIMES,
     REWARD_FREE_REGIMES,
+    RF_MECHANISTIC_ARMS,
+    RF_MECHANISTIC_ENV_SEEDS,
+    RF_MECHANISTIC_INIT_SEEDS,
+    RF_MECHANISTIC_REGIME,
 )
 from epistemic_curiosity.ppo import PPOConfig, get_git_provenance, run_experiment
 from epistemic_curiosity.symbolic_verify import run_all_symbolic_checks
@@ -58,7 +62,11 @@ COMPACT_HISTORY_KEYS: tuple[str, ...] = (
     "p_interact_given_tv",
     "tv_int_share",
     "tv_signed_int_share",
+    "tv_trig_count",
+    "tv_trig_raw_int_sum",
     "tv_trig_raw_int_mean",
+    "nontv_count",
+    "nontv_raw_int_sum",
     "nontv_raw_int_mean",
     "total_full_goals",
     "epistemic_auroc",
@@ -898,6 +906,78 @@ def run_v2_4_mechanistic(
     )
     archive_info = compress_and_checksum_jsonl(jsonl_path)
     (results_dir / "manifest_v2_4_mechanistic.json").write_text(
+        json.dumps(
+            {
+                "git": git_meta,
+                "device": device,
+                "workers": workers,
+                "num_updates": num_updates,
+                "total_trials": len(records),
+                "archive": archive_info,
+            },
+            indent=2,
+        )
+    )
+    return {"total_trials": len(records), "archive": archive_info}
+
+
+def build_v2_5_rf_mechanistic_tasks(num_updates: int = 55) -> list[tuple[str, PPOConfig]]:
+    """Build the in-repo pre-registered v2.5 reward-free CRN mechanistic ATV study (90 trials).
+
+    R8-2.2, R8-3.2, R7-4.2: ext_coef=0.0 & goal_enabled=False in BOTH training and eval,
+    completely removing the solve-status confound; 30 matched (init_seed, env_seed) CRN pairs
+    across 3 arms = 90 trials.
+    """
+    tasks: list[tuple[str, PPOConfig]] = []
+    for arm_name, (method_name, overrides) in RF_MECHANISTIC_ARMS.items():
+        for init_offset in RF_MECHANISTIC_INIT_SEEDS:
+            for env_seed in RF_MECHANISTIC_ENV_SEEDS:
+                init_seed = int(init_offset + env_seed)
+                tasks.append(
+                    (
+                        f"v25_rf_mech|{arm_name}|i{init_offset}|s{env_seed}",
+                        PPOConfig(
+                            method=method_name,
+                            regime=RF_MECHANISTIC_REGIME,
+                            seed=env_seed,
+                            init_seed=init_seed,
+                            goal_enabled=False,
+                            ext_coef=0.0,
+                            int_coef=1.0,
+                            num_updates=num_updates,
+                            mech_overrides=dict(overrides) if overrides else None,
+                        ),
+                    )
+                )
+    return tasks
+
+
+def run_v2_5_rf_mechanistic(
+    results_dir: pathlib.Path,
+    device: str = "cuda:0",
+    workers: int = 6,
+    num_updates: int = 55,
+    allow_dirty: bool = False,
+) -> dict[str, Any]:
+    """Run the pre-registered v2.5 reward-free CRN mechanistic ATV study into runs_v2_5_rf_mechanistic.jsonl.gz."""
+    git_meta = get_git_provenance()
+    if git_meta["git_dirty"] and not allow_dirty:
+        raise RuntimeError(
+            "Refusing to launch v2.5 reward-free mechanistic suite from a dirty source tree. "
+            "Commit source changes first or pass --allow-dirty."
+        )
+    results_dir.mkdir(parents=True, exist_ok=True)
+    tasks = build_v2_5_rf_mechanistic_tasks(num_updates=num_updates)
+    jsonl_path = results_dir / "runs_v2_5_rf_mechanistic.jsonl"
+    records = run_batch_jsonl(
+        tasks,
+        jsonl_path=jsonl_path,
+        device=device,
+        workers=workers,
+        progress_label="v2_5_rf_mechanistic",
+    )
+    archive_info = compress_and_checksum_jsonl(jsonl_path)
+    (results_dir / "manifest_v2_5_rf_mechanistic.json").write_text(
         json.dumps(
             {
                 "git": git_meta,

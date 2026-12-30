@@ -34,6 +34,8 @@ from epistemic_curiosity.campaign import (
     PRIMARY_METHODS,
     PRIMARY_REGIMES,
     REWARD_FREE_REGIMES,
+    RF_MECHANISTIC_ARMS,
+    RF_MECHANISTIC_CONTRASTS,
 )
 
 
@@ -151,6 +153,102 @@ def adjust_pvalues(pvals: list[float]) -> tuple[list[float], list[float]]:
         running_min = min(running_min, val)
         bh[idx] = running_min
     return holm.tolist(), bh.tolist()
+
+
+def _summarize_unbiased_tv_telemetry(records: list[dict[str, Any]]) -> dict[str, Any]:
+    """Unbiased TV vs non-TV raw intrinsic reward telemetry from per-update history (R8-1.1/1.2).
+
+    Excludes zero-trigger updates (which were zero-filled in v2.4) and reports both:
+      - trigger-weighted pooled per-run means (Sigma(sum) / Sigma(count))
+      - active-update unweighted per-run means (averaging only updates with n_tv_trig > 0)
+    across updates 1..10 (early) and the final 25% tail window.
+    """
+    out: dict[str, Any] = {}
+    for win_name, slice_fn in (
+        ("u1_10", lambda h: h[:10]),
+        ("tail", lambda h: h[max(0, len(h) * 3 // 4) :]),
+    ):
+        pooled_tv_vals: list[float] = []
+        active_tv_vals: list[float] = []
+        pooled_ntv_vals: list[float] = []
+        zero_upd = 0
+        tot_upd = 0
+        for rec in records:
+            hist = rec.get("history") or []
+            if not hist:
+                continue
+            cfg = rec.get("config") or {}
+            tb = float(cfg.get("num_envs", 128) * cfg.get("rollout_steps", 64))
+            win = slice_fn(hist)
+            tv_sum = 0.0
+            tv_cnt = 0.0
+            ntv_sum = 0.0
+            ntv_cnt = 0.0
+            active_means: list[float] = []
+            for h in win:
+                if "tv_trig_raw_int_mean" not in h or "nontv_raw_int_mean" not in h:
+                    continue
+                tot_upd += 1
+                cnt = (
+                    float(h["tv_trig_count"])
+                    if "tv_trig_count" in h and h["tv_trig_count"] is not None
+                    else float(round(float(h.get("tv_trigger_rate", 0.0)) * tb))
+                )
+                ncnt = (
+                    float(h["nontv_count"])
+                    if "nontv_count" in h and h["nontv_count"] is not None
+                    else max(0.0, tb - cnt)
+                )
+                tv_m = h["tv_trig_raw_int_mean"]
+                ntv_m = h["nontv_raw_int_mean"]
+                if cnt > 0.0 and tv_m is not None:
+                    s_tv = (
+                        float(h["tv_trig_raw_int_sum"])
+                        if "tv_trig_raw_int_sum" in h and h["tv_trig_raw_int_sum"] is not None
+                        else float(tv_m) * cnt
+                    )
+                    tv_sum += s_tv
+                    tv_cnt += cnt
+                    active_means.append(float(tv_m))
+                else:
+                    zero_upd += 1
+                if ncnt > 0.0 and ntv_m is not None:
+                    s_ntv = (
+                        float(h["nontv_raw_int_sum"])
+                        if "nontv_raw_int_sum" in h and h["nontv_raw_int_sum"] is not None
+                        else float(ntv_m) * ncnt
+                    )
+                    ntv_sum += s_ntv
+                    ntv_cnt += ncnt
+            if tv_cnt > 0.0 and ntv_cnt > 0.0:
+                pooled_tv_vals.append(tv_sum / tv_cnt)
+                active_tv_vals.append(float(np.mean(active_means)))
+                pooled_ntv_vals.append(ntv_sum / ntv_cnt)
+
+        if pooled_tv_vals:
+            tv_p = np.asarray(pooled_tv_vals, dtype=np.float64)
+            tv_a = np.asarray(active_tv_vals, dtype=np.float64)
+            ntv_p = np.asarray(pooled_ntv_vals, dtype=np.float64)
+            _, p_pool = stats.wilcoxon(tv_p, ntv_p, alternative="two-sided", zero_method="wilcox")
+            _, p_act = stats.wilcoxon(tv_a, ntv_p, alternative="two-sided", zero_method="wilcox")
+            ntv_mean = float(np.mean(ntv_p))
+            out[win_name] = {
+                "n_valid_runs": len(pooled_tv_vals),
+                "zero_trigger_updates": zero_upd,
+                "total_updates": tot_upd,
+                "tv_pooled_mean": float(np.mean(tv_p)),
+                "tv_active_mean": float(np.mean(tv_a)),
+                "nontv_pooled_mean": ntv_mean,
+                "ratio_pooled": float(np.mean(tv_p) / ntv_mean) if abs(ntv_mean) > 1e-12 else 0.0,
+                "ratio_active": float(np.mean(tv_a) / ntv_mean) if abs(ntv_mean) > 1e-12 else 0.0,
+                "runs_tv_lt_nontv_pooled": int(np.sum(tv_p < ntv_p)),
+                "runs_tv_lt_nontv_active": int(np.sum(tv_a < ntv_p)),
+                "wilcoxon_p_pooled": float(p_pool),
+                "wilcoxon_p_active": float(p_act),
+            }
+        else:
+            out[win_name] = {"n_valid_runs": 0, "zero_trigger_updates": int(zero_upd), "total_updates": int(tot_upd)}
+    return out
 
 
 def _load_jsonl_pair(results_dir: pathlib.Path, stem: str) -> list[dict[str, Any]]:
@@ -513,12 +611,7 @@ def summarize_v2_all(results_dir: pathlib.Path) -> dict[str, Any]:
                 m_grp[parts[1]].append(rec)
         arm_cells = {arm: _summarize_cell(m_grp[arm]) for arm in MECHANISTIC_ARMS if m_grp[arm]}
         for arm, cell in arm_cells.items():
-            tv_r = [float(r["summary"]["tail_tv_trig_raw_int_mean"]) for r in m_grp[arm] if "tail_tv_trig_raw_int_mean" in r["summary"]]
-            ntv_r = [float(r["summary"]["tail_nontv_raw_int_mean"]) for r in m_grp[arm] if "tail_nontv_raw_int_mean" in r["summary"]]
-            if tv_r:
-                cell["tail_tv_trig_raw_int_mean"] = iqm_bootstrap(tv_r)
-            if ntv_r:
-                cell["tail_nontv_raw_int_mean"] = iqm_bootstrap(ntv_r)
+            cell["telemetry_unbiased"] = _summarize_unbiased_tv_telemetry(m_grp[arm])
 
         mw_primary: list[dict[str, Any]] = []
         mw_trigger: list[dict[str, Any]] = []
@@ -566,6 +659,73 @@ def summarize_v2_all(results_dir: pathlib.Path) -> dict[str, Any]:
         if m24.exists():
             v24_summary["manifest"] = json.loads(m24.read_text())
 
+    # 7. Isolated v2.5 pre-registered reward-free CRN mechanistic ATV study (R8-2.2, R8-3.2, R7-4.2)
+    v25_recs = [r for r in _load_jsonl_pair(results_dir, "runs_v2_5_rf_mechanistic") if r.get("ok")]
+    v25_summary: dict[str, Any] = {}
+    if v25_recs:
+        rfm_grp: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        rfm_by_pair: dict[str, dict[tuple[str, str], dict[str, Any]]] = defaultdict(dict)
+        for rec in v25_recs:
+            parts = rec["tag"].split("|")
+            if parts[0] == "v25_rf_mech" and len(parts) >= 4:
+                arm_name, init_tag, seed_tag = parts[1], parts[2], parts[3]
+                rfm_grp[arm_name].append(rec)
+                rfm_by_pair[arm_name][(init_tag, seed_tag)] = rec
+
+        rfm_arms = {arm: _summarize_cell(rfm_grp[arm]) for arm in RF_MECHANISTIC_ARMS if rfm_grp[arm]}
+        for arm, cell in rfm_arms.items():
+            cell["telemetry_unbiased"] = _summarize_unbiased_tv_telemetry(rfm_grp[arm])
+
+        wilcoxon_primary: list[dict[str, Any]] = []
+        wilcoxon_trigger: list[dict[str, Any]] = []
+        wilcoxon_dwell: list[dict[str, Any]] = []
+        wilcoxon_cov: list[dict[str, Any]] = []
+        for a1, a2 in RF_MECHANISTIC_CONTRASTS:
+            shared_keys = sorted(set(rfm_by_pair[a1]).intersection(rfm_by_pair[a2]))
+            if not shared_keys:
+                continue
+            for metric_key, bucket in (
+                ("tail_p_interact_given_tv", wilcoxon_primary),
+                ("tail_tv_trigger_rate", wilcoxon_trigger),
+                ("tail_tv_dwell_rate", wilcoxon_dwell),
+                ("eval_fixed_horizon_coverage", wilcoxon_cov),
+            ):
+                v1 = np.array([float(rfm_by_pair[a1][k]["summary"][metric_key]) for k in shared_keys])
+                v2 = np.array([float(rfm_by_pair[a2][k]["summary"][metric_key]) for k in shared_keys])
+                diffs = v1 - v2
+                if np.allclose(diffs, 0.0):
+                    p_w = 1.0
+                else:
+                    _, p_w = stats.wilcoxon(v1, v2, alternative="two-sided", zero_method="wilcox")
+                rho, p_rho = stats.spearmanr(v1, v2)
+                bucket.append(
+                    {
+                        "arm_a": a1,
+                        "arm_b": a2,
+                        "n_pairs": len(shared_keys),
+                        "mean_a": float(np.mean(v1)),
+                        "mean_b": float(np.mean(v2)),
+                        "median_diff": float(np.median(diffs)),
+                        "n_a_lt_b": int(np.sum(v1 < v2)),
+                        "spearman_rho": float(rho) if math.isfinite(float(rho)) else 0.0,
+                        "spearman_p": float(p_rho) if math.isfinite(float(p_rho)) else 1.0,
+                        "p_raw": float(p_w),
+                    }
+                )
+        for bucket in (wilcoxon_primary, wilcoxon_trigger, wilcoxon_dwell, wilcoxon_cov):
+            _attach_adjusted(bucket)
+
+        v25_summary = {
+            "arms": rfm_arms,
+            "preregistered_wilcoxon_p_interact": wilcoxon_primary,
+            "secondary_wilcoxon_trigger": wilcoxon_trigger,
+            "secondary_wilcoxon_dwell": wilcoxon_dwell,
+            "secondary_wilcoxon_coverage": wilcoxon_cov,
+        }
+        m25 = results_dir / "manifest_v2_5_rf_mechanistic.json"
+        if m25.exists():
+            v25_summary["manifest"] = json.loads(m25.read_text())
+
     sym_raw = json.loads((results_dir / "symbolic_verification.json").read_text())
     gpu_raw = (
         json.loads((results_dir / "gpu_scaling.json").read_text())
@@ -594,6 +754,7 @@ def summarize_v2_all(results_dir: pathlib.Path) -> dict[str, Any]:
         "v2_2_supplement": supp_v22_summary,
         "v2_3_confirmatory": v23_summary,
         "v2_4_mechanistic": v24_summary,
+        "v2_5_rf_mechanistic": v25_summary,
         "gpu_scaling": gpu_raw,
     }
     (results_dir / "aggregated_summary.json").write_text(json.dumps(out, indent=2))
