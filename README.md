@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.jpg" alt="Epistemic Curiosity Lab Logo" width="460" />
+  <img src="assets/logo.png" alt="Epistemic Curiosity Lab Logo" width="460" />
 </p>
 
 <h1 align="center">Epistemic Curiosity Lab (v2.5)</h1>
